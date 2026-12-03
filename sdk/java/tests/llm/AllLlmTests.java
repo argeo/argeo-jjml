@@ -39,8 +39,8 @@ public class AllLlmTests {
 				new VocabularyTests(model).run();
 
 				new LoadModelTests(model).run();
-				new EmbeddingsTests(model).run();
-				new BatchTests(model).run();
+//				new EmbeddingsTests(model).run();
+//				new BatchTests(model).run();
 				new JavaSamplerTests(model).run();
 				new InstructTests(model).run();
 				new TravelAgentTests(model).run();

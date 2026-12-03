@@ -83,7 +83,7 @@ public class HfModelCache {
 	}
 
 	private String getLocalMmprojFileName(String hfRepo, String quantization) {
-		String fileName = hfRepo.split("/")[1].replace("-GGUF", "-" + quantization + "-mmproj.gguf");
+		String fileName = "mmproj-" + hfRepo.split("/")[1].replace("-GGUF", "-" + quantization + ".gguf");
 		String localFileName = fileName;
 		return localFileName;
 	}

@@ -12,7 +12,7 @@ import org.argeo.jjml.whisper.WhisperNative;
 import tests.AbstractJjmlTests;
 
 public class AllWhisperTests {
-	private final static String DEFAULT_MODEL_HINT = "ggml-medium-q5_0.bin";
+	private final static String DEFAULT_MODEL_HINT = "ggml-medium.bin";
 	private final static Logger logger = System.getLogger(AllWhisperTests.class.getName());
 
 	public void main(List<String> args) {
@@ -28,14 +28,7 @@ public class AllWhisperTests {
 			logger.log(INFO, "PASSED - Native libraries loaded");
 
 			String modelId = DEFAULT_MODEL_HINT;
-//			modelId = "ggml-base.en.bin";
 //			modelId = "ggml-base.bin";
-//			modelId = "ggml-base-q8_0.bin";
-//			modelId = "ggml-small-q5_1.bin";
-			modelId = "ggml-medium-q5_0.bin";
-//			modelId = "ggml-medium-q8_0.bin";
-//			modelId = "ggml-large-v3.bin";
-//			modelId = "ggml-large-v3-q5_0.bin";
 
 			String modelHint = args.isEmpty() ? modelId : args.get(0);
 

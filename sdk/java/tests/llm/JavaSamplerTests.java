@@ -6,11 +6,13 @@ import static org.argeo.jjml.llm.LlamaCppSamplers.newJavaSampler;
 import static org.argeo.jjml.llm.params.ContextParam.kv_unified;
 import static org.argeo.jjml.llm.params.ContextParam.n_batch;
 import static org.argeo.jjml.llm.params.ContextParam.n_ctx;
+import static org.argeo.jjml.llm.util.InstructRole.USER;
 
 import java.io.IOException;
 import java.util.Set;
 
 import org.argeo.jjml.llm.LlamaCppContext;
+import org.argeo.jjml.llm.LlamaCppInstructProcessor;
 import org.argeo.jjml.llm.LlamaCppJavaSampler;
 import org.argeo.jjml.llm.LlamaCppModel;
 import org.argeo.jjml.llm.LlamaCppNativeSampler;
@@ -30,12 +32,9 @@ class JavaSamplerTests extends AbstractLlmTests {
 
 	void testGreedyJavaSampler() {
 		LlamaCppModel model = getModel();
-		Integer[] sequenceIds = { 1 };
 		try ( //
 				LlamaCppContext context = new LlamaCppContext(model, defaultContextParams() //
 						.with(n_ctx, 6144) //
-						.with(n_batch, sequenceIds.length * 64) //
-						.with(kv_unified, true) // required for robustness
 				); //
 				LlamaCppSamplerChain chain = new LlamaCppSamplerChain(
 						newJavaSampler(new LlamaCppJavaSampler.SimpleGreedy())); //
@@ -43,8 +42,7 @@ class JavaSamplerTests extends AbstractLlmTests {
 						"root ::= [ \\t\\n]* \"TEST\"", "root");//
 		) {
 //			long begin = System.currentTimeMillis();
-			LlamaCppTextProcessor processor = new LlamaCppTextProcessor(context, chain, validatingSampler,
-					Set.of(sequenceIds));
+			LlamaCppInstructProcessor processor = new LlamaCppInstructProcessor(context, chain);
 
 			String prompt = "Write HELLO\n"//
 					+ "Hello\n"//
@@ -53,7 +51,8 @@ class JavaSamplerTests extends AbstractLlmTests {
 					+ "Write test\n" //
 			;
 			logger.log(DEBUG, "=>\n" + prompt);
-			String str = processor.processBatch(prompt);
+			processor.write(USER, prompt);
+			String str = processor.nextAnswer();
 			logger.log(DEBUG, "<=\n" + str);
 			// System.out.println("\n\n## Processing took " + (System.currentTimeMillis() -
 			// begin) + " ms");
