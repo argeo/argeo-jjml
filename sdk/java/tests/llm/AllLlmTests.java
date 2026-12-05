@@ -18,7 +18,7 @@ import tests.AbstractJjmlTests;
 public class AllLlmTests {
 	private final static Logger logger = System.getLogger(AllLlmTests.class.getName());
 
-	private final static String DEFAULT_MODEL_HINT = "mistralai/Ministral-3-3B-Instruct-2512-GGUF";
+	private final static String DEFAULT_MODEL_HINT = "ggml-org/Ministral-3-3B-Reasoning-2512-GGUF:Q8_0";
 
 	public void main(List<String> args) {
 		try {
