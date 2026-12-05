@@ -19,6 +19,7 @@ if(JJML_JDK_TP) # Use environment provided by a ggml-instrumented JDK
 endif()
 
 # look for llama.cpp via CMake configs (preferred)
+find_package(ggml QUIET)
 find_package(llama QUIET)
 find_package(whisper QUIET)
 
@@ -31,54 +32,11 @@ if(llama_FOUND)
 	find_library(mtmd_LIBRARY mtmd HINTS /usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/llama)
 
 	message(STATUS "Found llama.cpp and ggml packages: ${llama_LIBRARY} ${mtmd_LIBRARY} ${GGML_LIBRARY} ${GGML_BASE_LIBRARY}")
-	
-	if(NOT whisper_FOUND)
-		find_library(whisper_LIBRARY whisper)
-	endif()
-else()
-	# look for llama.cpp via simple library search
-	find_library(llama_LIBRARY llama)
-	if(NOT whisper_FOUND)
-		find_library(whisper_LIBRARY whisper)
-	endif()
-	
-	# look for ggml via CMake configs (preferred)
-	find_package(ggml QUIET)
-	if(ggml_FOUND)
-		set(LLAMA_USE_SYSTEM_GGML ON)
-		
-		# override default
-		set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
-		set(WHISPER_USE_SYSTEM_GGML ON)
-		
-		message(STATUS "Found ggml package: ${GGML_LIBRARY} ${GGML_BASE_LIBRARY}")
-	else()
-		# look for ggml via simple library search
-		find_library(GGML_LIBRARY ggml)
-		find_library(GGML_BASE_LIBRARY ggml-base)
-	endif()
-endif() # llama_FOUND
-	
+endif()
+
 endif() # JJML_FORCE_BUILD_TP
 
 if(EXISTS ${GGML_LIBRARY}) # ggml as external libraries
-	if(NOT ggml_FOUND) # not CMake configured
-		add_library(ggml SHARED IMPORTED GLOBAL)
-		if(WIN32)
-		set_target_properties(ggml PROPERTIES IMPORTED_IMPLIB ${GGML_LIBRARY})
-		else()
-		set_target_properties(ggml PROPERTIES IMPORTED_LOCATION ${GGML_LIBRARY})
-		endif()
-		
-		add_library(ggml-base SHARED IMPORTED GLOBAL)
-		if(WIN32)
-		set_target_properties(ggml-base PROPERTIES IMPORTED_IMPLIB ${GGML_BASE_LIBRARY})
-		else()
-		set_target_properties(ggml-base PROPERTIES IMPORTED_LOCATION ${GGML_BASE_LIBRARY})
-		endif()
-		message(STATUS "Found ggml libraries: ${GGML_LIBRARY} ${GGML_BASE_LIBRARY}")
-	endif()
-	
 	if(NOT DEFINED GGML_BACKEND_DL)
 			message(STATUS "## CHECK ###")
 		include(CheckIncludeFileCXX)
@@ -87,19 +45,6 @@ if(EXISTS ${GGML_LIBRARY}) # ggml as external libraries
 			set(GGML_BACKEND_DL ON)
 			message(STATUS "Found ggml-backend.h, enabling GGML_BACKEND_DL")
 		endif()
-	endif()
-endif()
-
-if(EXISTS "${llama_LIBRARY}") # libllama as external library
-	if(NOT llama_FOUND) # not CMake configured
-		add_library(llama SHARED IMPORTED GLOBAL)
-		if(WIN32)
-		set_target_properties(llama PROPERTIES IMPORTED_IMPLIB ${llama_LIBRARY})
-		else()
-		set_target_properties(llama PROPERTIES IMPORTED_LOCATION ${llama_LIBRARY})
-		endif()
-		target_link_libraries(llama INTERFACE ${GGML_LIBRARY})
-		message(STATUS "Found llama.cpp library: ${llama_LIBRARY}") 
 	endif()
 endif()
 
@@ -114,19 +59,6 @@ if(EXISTS "${mtmd_LIBRARY}") # mtmd as external library
 		endif()
 		target_link_libraries(mtmd INTERFACE ${llama_LIBRARY} ${GGML_LIBRARY})
 		message(STATUS "Found mtmd library: ${mtmd_LIBRARY}") 
-	endif()
-endif()
-
-if(EXISTS "${whisper_LIBRARY}") # whisper as external library
-	if(NOT whisper_FOUND) # not CMake configured
-		add_library(whisper SHARED IMPORTED GLOBAL)
-		if(WIN32)
-		set_target_properties(whisper PROPERTIES IMPORTED_IMPLIB ${whisper_LIBRARY})
-		else()
-		set_target_properties(whisper PROPERTIES IMPORTED_LOCATION ${whisper_LIBRARY})
-		endif()
-		target_link_libraries(whisper INTERFACE ${GGML_LIBRARY})
-		message(STATUS "Found whisper library: ${mtmd_LIBRARY}") 
 	endif()
 endif()
 
