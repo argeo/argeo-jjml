@@ -28,9 +28,6 @@ if(whisper_FOUND)
 endif()
 
 if(llama_FOUND)
-	# Workaround for mtmd not being properly configured in CMake
-	find_library(mtmd_LIBRARY mtmd HINTS /usr/lib/${CMAKE_LIBRARY_ARCHITECTURE}/llama)
-
 	message(STATUS "Found llama.cpp and ggml packages: ${llama_LIBRARY} ${mtmd_LIBRARY} ${GGML_LIBRARY} ${GGML_BASE_LIBRARY}")
 endif()
 
@@ -45,20 +42,6 @@ if(EXISTS ${GGML_LIBRARY}) # ggml as external libraries
 			set(GGML_BACKEND_DL ON)
 			message(STATUS "Found ggml-backend.h, enabling GGML_BACKEND_DL")
 		endif()
-	endif()
-endif()
-
-# Workaround for mtmd not being properly configured in CMake
-if(EXISTS "${mtmd_LIBRARY}") # mtmd as external library
-	if(NOT mtmd_FOUND) # not CMake configured
-		add_library(mtmd SHARED IMPORTED GLOBAL)
-		if(WIN32)
-		set_target_properties(mtmd PROPERTIES IMPORTED_IMPLIB ${mtmd_LIBRARY})
-		else()
-		set_target_properties(mtmd PROPERTIES IMPORTED_LOCATION ${mtmd_LIBRARY})
-		endif()
-		target_link_libraries(mtmd INTERFACE ${llama_LIBRARY} ${GGML_LIBRARY})
-		message(STATUS "Found mtmd library: ${mtmd_LIBRARY}") 
 	endif()
 endif()
 
