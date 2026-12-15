@@ -30,8 +30,8 @@ jobs:
         fetch-depth: '0'
         fetch-tags: 'true'
 
-    - name: Use frozen third-parties versions
-      run: make -f tooling.mk tp-checkout-frozen
+    - name: Use Debian third-parties versions
+      run: make -f tooling.mk tp-checkout-debian
 
     - name: Set reusable strings
       id: strings
@@ -118,8 +118,8 @@ jobs:
       run: |
         brew install make
 
-    - name: Use frozen third-parties versions
-      run: gmake -f tooling.mk tp-checkout-frozen
+    - name: Use Debian third-parties versions
+      run: gmake -f tooling.mk tp-checkout-debian
 
     - name: Prepare A2 output
       run: |
@@ -212,8 +212,8 @@ jobs:
       run: |
         brew install make
 
-    - name: Use frozen third-parties versions
-      run: gmake -f tooling.mk tp-checkout-frozen
+    - name: Use Debian third-parties versions
+      run: gmake -f tooling.mk tp-checkout-debian
 
     - name: Prepare A2 output
       run: |
