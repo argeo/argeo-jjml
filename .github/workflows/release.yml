@@ -46,12 +46,6 @@ jobs:
         distribution: 'semeru'
         java-version: 25
 
-    - name: ccache
-      uses: ggml-org/ccache-action@v1.2.16
-      with:
-        key: windows-x86_64
-        evict-old-files: 1d
-
     - name: Configure CMake
       run: >
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
@@ -59,7 +53,6 @@ jobs:
         -DCMAKE_SKIP_BUILD_RPATH=ON
         -DJJML_FORCE_BUILD_TP=ON
         -DA2_INSTALL_MODE=a2
-        -DGGML_CCACHE=ON
         -DLLAMA_CURL=OFF
         -DLLAMA_BUILD_COMMON=ON
         -DLLAMA_BUILD_TOOLS=ON
@@ -145,12 +138,6 @@ jobs:
         distribution: 'semeru'
         java-version: 25
 
-    - name: ccache
-      uses: ggml-org/ccache-action@v1.2.16
-      with:
-        key: macos-arm64
-        evict-old-files: 1d
-
     - name: Configure CMake
       run: >
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
@@ -161,7 +148,6 @@ jobs:
         -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
         -DGGML_CPU_ARM_ARCH=armv8.4-a
         -DGGML_NATIVE=OFF
-        -DGGML_CCACHE=ON
         -DGGML_METAL_USE_BF16=ON
         -DGGML_METAL_EMBED_LIBRARY=ON
         -DLLAMA_CURL=OFF
@@ -246,12 +232,6 @@ jobs:
         distribution: 'semeru'
         java-version: 25
 
-    - name: ccache
-      uses: ggml-org/ccache-action@v1.2.16
-      with:
-        key: macos-arm64
-        evict-old-files: 1d
-
     - name: Configure CMake
       run: >
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
@@ -261,7 +241,6 @@ jobs:
         -DCMAKE_SKIP_BUILD_RPATH=ON
         -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
         -DGGML_NATIVE=OFF
-        -DGGML_CCACHE=ON
         -DGGML_METAL_USE_BF16=ON
         -DGGML_METAL_EMBED_LIBRARY=ON
         -DLLAMA_CURL=OFF
