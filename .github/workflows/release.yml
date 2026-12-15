@@ -44,7 +44,7 @@ jobs:
       name: Setup Java
       with:
         distribution: 'semeru'
-        java-version: 21
+        java-version: 25
 
     - name: ccache
       uses: ggml-org/ccache-action@v1.2.16
@@ -93,15 +93,15 @@ jobs:
     - name: Test JJML JDK
       shell: cmd
       run: >
-        "${{ github.workspace }}\argeo-jjml\jdk-jjml-21-openj9-x86_64-windows-std\bin\java" -ea
-        "${{ github.workspace }}\argeo-jjml\jdk-jjml-21-openj9-x86_64-windows-std\man\examples\JjmlSmokeTests.java"
+        "${{ github.workspace }}\argeo-jjml\jdk-jjml-25-openj9-x86_64-windows-std\bin\java" -ea
+        "${{ github.workspace }}\argeo-jjml\jdk-jjml-25-openj9-x86_64-windows-std\man\examples\JjmlSmokeTests.java"
 
     - name: Release
       uses: ncipollo/release-action@v1
       continue-on-error: true
       with:
         # Windows x86_64 is reference for portable jmod
-        artifacts: "${{ github.workspace }}/argeo-jjml/jdk-jjml-21-openj9-*.msi,${{ github.workspace }}/a2/lib/x86_64-windows-std/jmods/21/*.jmod,${{ github.workspace }}/a2/jmods/21/*.jmod"
+        artifacts: "${{ github.workspace }}/argeo-jjml/jdk-jjml-25-openj9-*.msi,${{ github.workspace }}/a2/lib/x86_64-windows-std/jmods/25/*.jmod,${{ github.workspace }}/a2/jmods/25/*.jmod"
         allowUpdates: true
         artifactErrorsFailBuild: true
         draft: true
@@ -143,7 +143,7 @@ jobs:
       name: Setup Java
       with:
         distribution: 'semeru'
-        java-version: 21
+        java-version: 25
 
     - name: ccache
       uses: ggml-org/ccache-action@v1.2.16
@@ -183,7 +183,7 @@ jobs:
     - name: Create JDK
       run: |
         gmake -f tooling.mk jdk-jjml
-        cd ${{ github.workspace }}/argeo-jjml && ln -s jdk-jjml-21-openj9-aarch64-macos-std jdk-jjml-21-openj9
+        cd ${{ github.workspace }}/argeo-jjml && ln -s jdk-jjml-25-openj9-aarch64-macos-std jdk-jjml-25-openj9
 
     - name: Create JDK .pkg
       run: |
@@ -195,14 +195,14 @@ jobs:
 
     - name: Test JJML JDK
       run: >
-        /Library/Java/JavaVirtualMachines/jdk-jjml-21-openj9/Contents/Home/bin/java -ea
-        /Library/Java/JavaVirtualMachines/jdk-jjml-21-openj9/Contents/Home/man/examples/JjmlSmokeTests.java
+        /Library/Java/JavaVirtualMachines/jdk-jjml-25-openj9/Contents/Home/bin/java -ea
+        /Library/Java/JavaVirtualMachines/jdk-jjml-25-openj9/Contents/Home/man/examples/JjmlSmokeTests.java
 
     - name: Release
       uses: ncipollo/release-action@v1
       continue-on-error: true
       with:
-        artifacts: "${{ github.workspace }}/argeo-jjml/jdk-jjml-21-openj9-*.pkg,${{ github.workspace }}/a2/lib/local/jmods/21/*.jmod"
+        artifacts: "${{ github.workspace }}/argeo-jjml/jdk-jjml-25-openj9-*.pkg,${{ github.workspace }}/a2/lib/local/jmods/25/*.jmod"
         allowUpdates: true
         artifactErrorsFailBuild: true
         draft: true
@@ -244,7 +244,7 @@ jobs:
       name: Setup Java
       with:
         distribution: 'semeru'
-        java-version: 21
+        java-version: 25
 
     - name: ccache
       uses: ggml-org/ccache-action@v1.2.16
@@ -283,7 +283,7 @@ jobs:
     - name: Create JDK
       run: |
         gmake -f tooling.mk jdk-jjml
-        cd ${{ github.workspace }}/argeo-jjml && ln -s jdk-jjml-21-openj9-x86_64-macos-std jdk-jjml-21-openj9
+        cd ${{ github.workspace }}/argeo-jjml && ln -s jdk-jjml-25-openj9-x86_64-macos-std jdk-jjml-25-openj9
 
     - name: Create JDK .pkg
       run: |
@@ -295,14 +295,14 @@ jobs:
 
     - name: Test JJML JDK
       run: >
-        /Library/Java/JavaVirtualMachines/jdk-jjml-21-openj9/Contents/Home/bin/java -ea
-        /Library/Java/JavaVirtualMachines/jdk-jjml-21-openj9/Contents/Home/man/examples/JjmlSmokeTests.java
+        /Library/Java/JavaVirtualMachines/jdk-jjml-25-openj9/Contents/Home/bin/java -ea
+        /Library/Java/JavaVirtualMachines/jdk-jjml-25-openj9/Contents/Home/man/examples/JjmlSmokeTests.java
 
     - name: Release
       uses: ncipollo/release-action@v1
       continue-on-error: true
       with:
-        artifacts: "${{ github.workspace }}/argeo-jjml/jdk-jjml-21-openj9-*.pkg,${{ github.workspace }}/a2/lib/local/jmods/21/*.jmod"
+        artifacts: "${{ github.workspace }}/argeo-jjml/jdk-jjml-25-openj9-*.pkg,${{ github.workspace }}/a2/lib/local/jmods/25/*.jmod"
         allowUpdates: true
         artifactErrorsFailBuild: true
         draft: true
