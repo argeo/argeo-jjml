@@ -52,12 +52,13 @@ JNIEXPORT jobject JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_newModelParams
  * LIFECYCLE
  */
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doInit(
-		JNIEnv *env, jclass, jstring localPath, jobject modelParams,
+		JNIEnv *env, jclass, jbyteArray localPath, jobject modelParams,
 		jobject progressCallback) {
-	const char *path_model = env->GetStringUTFChars(localPath, nullptr);
 	// progress callback
 	argeo::jni::java_callback progress_data = { };
 	try {
+		std::string path_model = argeo::jni::to_string(env, localPath);
+
 		llama_model_params mparams = llama_model_default_params();
 		get_model_params(env, modelParams, &mparams);
 
@@ -76,7 +77,8 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doInit(
 		}
 
 		ggml_backend_load_all();
-		llama_model *model = llama_model_load_from_file(path_model, mparams);
+		llama_model *model = llama_model_load_from_file(path_model.c_str(),
+				mparams);
 		if (!model)
 			throw std::runtime_error("Cannot load model");
 
@@ -84,14 +86,11 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doInit(
 		if (progress_data.callback != nullptr)
 			env->DeleteGlobalRef(progress_data.callback);
 
-		env->ReleaseStringUTFChars(localPath, path_model);
 		return (jlong) model;
 	} catch (...) {
 		// Clean up local JNI resources before throwing to Java
-		if (progress_data.callback != nullptr) {
+		if (progress_data.callback != nullptr)
 			env->DeleteGlobalRef(progress_data.callback);
-		}
-		env->ReleaseStringUTFChars(localPath, path_model);
 		argeo::jni::throw_to_java(env);
 		return 0;
 	}

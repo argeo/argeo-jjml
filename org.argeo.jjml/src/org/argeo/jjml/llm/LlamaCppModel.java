@@ -4,6 +4,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -95,7 +96,7 @@ public class LlamaCppModel implements LongSupplier, AutoCloseable {
 	 * NATIVE METHODS
 	 */
 	// Lifecycle
-	private static native long doInit(String localPathStr, ModelParams params, DoublePredicate progressCallback);
+	private static native long doInit(byte[] localPath, ModelParams params, DoublePredicate progressCallback);
 
 	private native void doDestroy();
 
@@ -265,7 +266,9 @@ public class LlamaCppModel implements LongSupplier, AutoCloseable {
 		FutureTask<LlamaCppModel> future = new FutureTask<>(() -> {
 			checkInitParams(initParams);
 			// long begin = System.currentTimeMillis();
-			long pointer = doInit(localPath.toString(), initParams, (progress) -> {
+			byte[] pathBytes = localPath.toString()
+					.getBytes(Charset.forName(System.getProperty("sun.jnu.encoding", "UTF-8")));
+			long pointer = doInit(pathBytes, initParams, (progress) -> {
 				if (progressCallback != null)
 					progressCallback.accept(progress);
 				return !Thread.interrupted();
