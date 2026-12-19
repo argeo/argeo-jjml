@@ -24,6 +24,7 @@ import org.argeo.jjml.llm.params.DefaultSamplerChainParams;
  */
 public class InstructDialogue implements AutoCloseable, Function<String, String>, Consumer<String> {
 	private final LlamaCppContext context;
+	private final LlamaCppSamplerChain samplerChain;
 	private final LlamaCppInstructProcessor processor;
 
 	/*
@@ -56,7 +57,7 @@ public class InstructDialogue implements AutoCloseable, Function<String, String>
 		;
 
 		context = new LlamaCppContext(model, contextParams);
-		LlamaCppSamplerChain samplerChain = newSamplerChain(context, temperature);
+		samplerChain = newSamplerChain(context, temperature);
 		processor = new LlamaCppInstructProcessor(context, samplerChain);
 	}
 
@@ -85,7 +86,11 @@ public class InstructDialogue implements AutoCloseable, Function<String, String>
 	/** Free context resources. */
 	@Override
 	public void close() throws IOException {
-		context.close();
+		try {
+			samplerChain.close();
+		} finally {
+			context.close();
+		}
 	}
 
 	/*
