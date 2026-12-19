@@ -65,7 +65,9 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 		llama_sampler *smpl, llama_sampler *grmr, llama_pos cur_pos,
 		std::vector<void*> outputs, const int outputs_count, JNIEnv *env,
 		jintArray offsets, jintArray lengths, jintArray sequenceIds,
-		jintArray outputIds, jobject completionHandler) {
+		jintArray outputIds, jobject completionHandler,
+		std::vector<argeo::jni::array_elements<jintArray>> *output_guards =
+				nullptr) {
 
 	const llama_vocab *vocab = llama_model_get_vocab(llama_get_model(ctx));
 
@@ -73,25 +75,25 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 
 	const int n_parallel = env->GetArrayLength(sequenceIds);
 	assert(n_parallel > 0 && "Sequence count");
-	jint *arr = env->GetIntArrayElements(sequenceIds, nullptr);
+	argeo::jni::array_elements seq_ids_guard(env, sequenceIds, JNI_ABORT);
 	std::vector<llama_seq_id> sequence_ids(n_parallel);
 	for (int i = 0; i < n_parallel; i++) {
-		sequence_ids[i] = static_cast<llama_seq_id>(arr[i]);
+		sequence_ids[i] = static_cast<llama_seq_id>(seq_ids_guard[i]);
 	}
-	env->ReleaseIntArrayElements(sequenceIds, arr, 0);
+	seq_ids_guard.release();
 
-	auto *output_ids = reinterpret_cast<int32_t*>(env->GetIntArrayElements(
-			outputIds, nullptr));
+	argeo::jni::array_elements output_ids_guard(env, outputIds, 0);
+	auto *output_ids = output_ids_guard.as<int32_t>();
 
 	assert(outputs_count == n_parallel && "As many buffers as sequences");
 
 	assert(outputs_count > 0);
 	assert(lengths != nullptr);
 	assert(env->GetArrayLength(lengths) == outputs_count);
-	jint *seq_tokens_size = env->GetIntArrayElements(lengths, nullptr);
+	argeo::jni::array_elements seq_tokens_size(env, lengths, JNI_ABORT);
 	assert(offsets != nullptr);
 	assert(env->GetArrayLength(offsets) == outputs_count);
-	jint *seq_offsets = env->GetIntArrayElements(offsets, nullptr);
+	argeo::jni::array_elements seq_offsets(env, offsets, JNI_ABORT);
 
 	std::vector<llama_token*> seq_tokens(outputs_count);
 	for (int i = 0; i < outputs_count; i++) {
@@ -161,6 +163,10 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 				if (is_eog)
 					output_ids[i] = NO_OUTPUT_ID;
 
+				output_ids_guard.commit();
+				if (output_guards != nullptr)
+					(*output_guards)[i].commit();
+
 				jclass Integer = argeo::jni::find_jclass(env,
 						"java/lang/Integer");
 				jobject completionHandlerResult = env->CallStaticObjectMethod(
@@ -206,14 +212,6 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 	}
 
 	PERF_END(__func__);
-
-	// clean up
-	env->ReleaseIntArrayElements(offsets, reinterpret_cast<jint*>(seq_offsets),
-			0);
-	env->ReleaseIntArrayElements(lengths,
-			reinterpret_cast<jint*>(seq_tokens_size), 0);
-	env->ReleaseIntArrayElements(outputIds, reinterpret_cast<jint*>(output_ids),
-			0);
 
 	// TODO assert consistency of context position with regard to the output buffers sizes
 	return cur_pos;
@@ -278,36 +276,19 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppBatchProcessor_doReadToAr
 		llama_pos cur_pos = static_cast<llama_pos>(contextPosition);
 
 		int outputs_count = env->GetArrayLength(outputArrays);
+		std::vector<argeo::jni::array_elements<jintArray>> output_guards;
+		output_guards.reserve(outputs_count);
 		std::vector<void*> outputs(outputs_count);
 		for (int i = 0; i < outputs_count; i++) {
-			jintArray arr = (jintArray) env->GetObjectArrayElement(outputArrays,
-					i);
-			if (arr != nullptr) {
-				outputs[i] = env->GetPrimitiveArrayCritical(arr, nullptr);
-			} else {
-				outputs[i] = nullptr;
-			}
+			jintArray arr = static_cast<jintArray>(env->GetObjectArrayElement(
+					outputArrays, i));
+			output_guards.emplace_back(env, arr, 0);
+			outputs[i] = output_guards.back().data();
 		}
 
-		jint newPosition;
-		try {
-			newPosition = jjml_llm_batch_processor_read(ctx, smpl, grmr,
-					cur_pos, outputs, outputs_count, env, offsets, lengths,
-					sequenceIds, outputIds, completionHandler);
-		} catch (...) {
-			argeo::jni::throw_to_java(env);
-		}
-
-		// clean up
-		for (int i = 0; i < outputs_count; i++) {
-			jintArray arr = (jintArray) env->GetObjectArrayElement(outputArrays,
-					i);
-			if (arr != nullptr) {
-				env->ReleasePrimitiveArrayCritical(arr, outputs[i], 0);
-			}
-		}
-
-		return newPosition;
+		return jjml_llm_batch_processor_read(ctx, smpl, grmr, cur_pos, outputs,
+				outputs_count, env, offsets, lengths, sequenceIds, outputIds,
+				completionHandler, &output_guards);
 	} catch (...) {
 		argeo::jni::throw_to_java(env);
 		return 0;

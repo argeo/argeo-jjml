@@ -27,19 +27,18 @@ static jint jjml_llm_batch_processor_write(llama_context *ctx,
 	const llama_model *model = llama_get_model(ctx);
 	const llama_vocab *vocab = llama_model_get_vocab(model);
 
-	auto *sequence_ids =
-			reinterpret_cast<llama_seq_id*>(env->GetIntArrayElements(
-					sequenceIds, nullptr));
-	auto *output_ids = reinterpret_cast<int32_t*>(env->GetIntArrayElements(
-			outputIds, nullptr));
+	argeo::jni::array_elements sequence_ids_guard(env, sequenceIds, JNI_ABORT);
+	auto *sequence_ids = sequence_ids_guard.as<llama_seq_id>();
+	argeo::jni::array_elements output_ids_guard(env, outputIds, 0);
+	auto *output_ids = output_ids_guard.as<int32_t>();
 
 	assert(inputs_count > 0);
 	assert(lengths != nullptr);
 	assert(env->GetArrayLength(lengths) == inputs_count);
-	jint *seq_tokens_size = env->GetIntArrayElements(lengths, nullptr);
+	argeo::jni::array_elements seq_tokens_size(env, lengths, JNI_ABORT);
 	assert(offsets != nullptr);
 	assert(env->GetArrayLength(offsets) == inputs_count);
-	jint *seq_offsets = env->GetIntArrayElements(offsets, nullptr);
+	argeo::jni::array_elements seq_offsets(env, offsets, JNI_ABORT);
 
 	std::vector<llama_token*> seq_tokens(inputs_count);
 	for (int i = 0; i < inputs_count; i++) {
@@ -156,16 +155,6 @@ static jint jjml_llm_batch_processor_write(llama_context *ctx,
 
 	PERF_END(__func__);
 
-	// clean up
-	env->ReleaseIntArrayElements(offsets, reinterpret_cast<jint*>(seq_offsets),
-			0);
-	env->ReleaseIntArrayElements(lengths,
-			reinterpret_cast<jint*>(seq_tokens_size), 0);
-	env->ReleaseIntArrayElements(sequenceIds,
-			reinterpret_cast<jint*>(sequence_ids), 0);
-	env->ReleaseIntArrayElements(outputIds, reinterpret_cast<jint*>(output_ids),
-			0);
-
 	return cur_pos;
 }
 
@@ -209,36 +198,24 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppBatchProcessor_doWriteArr
 	auto *smpl = argeo::jni::as_pointer<llama_sampler*>(samplerChainPointer);
 	llama_pos cur_pos = static_cast<llama_pos>(contextPosition);
 
-	int inputs_count = env->GetArrayLength(inputArrays);
-	std::vector<void*> inputs(inputs_count);
-	for (int i = 0; i < inputs_count; i++) {
-		jarray arr = (jarray) env->GetObjectArrayElement(inputArrays, i);
-		if (arr != nullptr) {
-			inputs[i] = env->GetPrimitiveArrayCritical(arr, nullptr);
-		} else {
-			inputs[i] = nullptr;
-		}
-	}
-
-	jint *sequence_ids_arr = env->GetIntArrayElements(sequenceIds, nullptr);
-	//jint sequence_ids_arr[1];
-	//env->GetIntArrayRegion(sequenceIds, 0 , 1, sequence_ids_arr);
-
-	jint newPosition;
+	jint newPosition = 0;
 	try {
+		int inputs_count = env->GetArrayLength(inputArrays);
+		std::vector<argeo::jni::array_elements<jintArray>> input_guards;
+		input_guards.reserve(inputs_count);
+		std::vector<void*> inputs(inputs_count);
+		for (int i = 0; i < inputs_count; i++) {
+			jintArray arr = static_cast<jintArray>(env->GetObjectArrayElement(
+					inputArrays, i));
+			input_guards.emplace_back(env, arr, JNI_ABORT);
+			inputs[i] = input_guards.back().data();
+		}
+
 		newPosition = jjml_llm_batch_processor_write(ctx, smpl, cur_pos, inputs,
 				inputs_count, env, offsets, lengths, sequenceIds, outputIds,
 				lastLogits);
 	} catch (...) {
 		argeo::jni::throw_to_java(env);
-	}
-
-	// clean up
-	for (int i = 0; i < inputs_count; i++) {
-		jarray arr = (jarray) env->GetObjectArrayElement(inputArrays, i);
-		if (arr != nullptr) {
-			env->ReleasePrimitiveArrayCritical(arr, inputs[i], 0);
-		}
 	}
 
 	return newPosition;

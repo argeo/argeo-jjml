@@ -118,7 +118,7 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppEmbeddingProcessor_doProc
 
 		int n_prompts = env->GetArrayLength(tokenLists);
 
-		jfloat *emb = (jfloat*) env->GetPrimitiveArrayCritical(res, nullptr);
+		argeo::jni::array_elements emb(env, res, 0);
 
 		// break into batches
 		int e = 0; // number of embeddings already stored
@@ -131,7 +131,7 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppEmbeddingProcessor_doProc
 
 			// encode if at capacity
 			if (batch.n_tokens + n_toks > n_batch) {
-				float *out = emb + e * n_embd;
+				float *out = emb.data() + e * n_embd;
 				embd_batch_decode(ctx, batch, out, s, n_embd, embd_normalize);
 				e += pooling_type == LLAMA_POOLING_TYPE_NONE ?
 						batch.n_tokens : s;
@@ -140,23 +140,17 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppEmbeddingProcessor_doProc
 			}
 
 			// add to batch
-//		embd_batch_add_seq(batch, inp, s);
-			size_t n_tokens = env->GetArrayLength(tokenList);
-			int *tokens = (int*) env->GetPrimitiveArrayCritical(tokenList,
-					nullptr);
-			for (size_t i = 0; i < n_tokens; i++) {
+			argeo::jni::array_elements tokens(env, tokenList, JNI_ABORT);
+			for (uint64_t i = 0; i < n_toks; i++) {
 				jjml_llm_batch_add(batch, tokens[i], i, { s }, true);
 			}
-			env->ReleasePrimitiveArrayCritical(tokenList, tokens, 0);
 
 			s += 1;
 		}
 
 		// final batch
-		float *out = emb + e * n_embd;
+		float *out = emb.data() + e * n_embd;
 		embd_batch_decode(ctx, batch, out, s, n_embd, embd_normalize);
-
-		env->ReleasePrimitiveArrayCritical(res, emb, 0);
 	} catch (...) {
 		argeo::jni::throw_to_java(env);
 	}

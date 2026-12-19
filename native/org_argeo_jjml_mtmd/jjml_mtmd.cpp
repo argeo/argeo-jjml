@@ -104,10 +104,9 @@ JNIEXPORT jintArray JNICALL Java_org_argeo_jjml_mtmd_MtmdProcessor_doSingleTurn(
 		if (res == nullptr)
 			return nullptr;
 
-		jint *bytes = env->GetIntArrayElements(res, 0);
-		for (size_t i = 0; i < generated_tokens.size(); i++)
-			bytes[i] = generated_tokens[i];
-		env->ReleaseIntArrayElements(res, bytes, 0);
+		if (!generated_tokens.empty())
+			env->SetIntArrayRegion(res, 0, generated_tokens.size(),
+					reinterpret_cast<const jint*>(generated_tokens.data()));
 
 		return res;
 	} catch (...) {
@@ -163,12 +162,9 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_mtmd_MtmdImageBitmap_doInit(
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_mtmd_MtmdImageBitmap_doInitFromBytes(
 		JNIEnv *env, jclass, jbyteArray bytes, jint offset, jint width,
 		jint height) {
-	void *arr = env->GetPrimitiveArrayCritical(bytes, 0);
-	const unsigned char *data = static_cast<const unsigned char*>(arr) + offset;
+	argeo::jni::critical_array arr(env, bytes, JNI_ABORT);
+	const unsigned char *data = arr.as<const unsigned char>() + offset;
 	mtmd_bitmap *bitmap = mtmd_bitmap_init(width, height, data);
-
-	// clean up
-	env->ReleasePrimitiveArrayCritical(bytes, arr, 0);
 
 	return (jlong) bitmap;
 }
@@ -188,9 +184,8 @@ JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_mtmd_MtmdBackend_doGetDefaultMa
 	const char *text = mtmd_default_marker();
 	std::string str(text);
 	jbyteArray res = env->NewByteArray(str.length());
-	jbyte *bytes = env->GetByteArrayElements(res, 0);
-	for (int i = 0; i < str.length(); i++)
-		bytes[i] = text[i];
-	env->ReleaseByteArrayElements(res, bytes, 0);
+	if (!str.empty())
+		env->SetByteArrayRegion(res, 0, str.length(),
+				reinterpret_cast<const jbyte*>(str.data()));
 	return res;
 }
