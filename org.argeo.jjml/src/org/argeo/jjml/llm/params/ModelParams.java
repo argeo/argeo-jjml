@@ -65,7 +65,7 @@ public class ModelParams {
 	}
 
 	public boolean use_mmap() {
-		return use_mlock;
+		return use_mmap;
 	}
 
 	public boolean use_mlock() {
