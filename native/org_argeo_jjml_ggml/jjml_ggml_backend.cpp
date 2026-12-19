@@ -12,11 +12,12 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_ggml_GgmlBackend_doLoadBackend(
 		JNIEnv *env, jclass, jbyteArray path) {
 	std::string p = argeo::jni::to_string(env, path);
 #ifdef GGML_BACKEND_DL
-	ggml_backend_load(p.c_str());
+	return reinterpret_cast<jlong>(ggml_backend_load(p.c_str()));
 #else
-	// FIXME throw exception
-#endif
+	env->ThrowNew(UnsupportedOperationException(env),
+			"Dynamic GGML backend loading is not enabled");
 	return 0;
+#endif
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_ggml_GgmlBackend_doLoadAllBackends(
@@ -25,6 +26,7 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_ggml_GgmlBackend_doLoadAllBackends(
 #ifdef GGML_BACKEND_DL
 	ggml_backend_load_all_from_path(search_path.c_str());
 #else
-	// FIXME throw exception
+	env->ThrowNew(UnsupportedOperationException(env),
+			"Dynamic GGML backend loading is not enabled");
 #endif
 }
