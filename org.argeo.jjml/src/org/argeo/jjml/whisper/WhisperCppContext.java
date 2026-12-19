@@ -14,6 +14,7 @@ public class WhisperCppContext implements LongSupplier, AutoCloseable {
 	}
 
 	private final long pointer;
+	private volatile boolean destroyed = false;
 
 	public WhisperCppContext(Path modelPath) {
 		if (!Files.exists(modelPath))
@@ -27,12 +28,23 @@ public class WhisperCppContext implements LongSupplier, AutoCloseable {
 
 	@Override
 	public long getAsLong() {
+		checkDestroyed();
 		return pointer;
 	}
 
 	@Override
-	public void close() throws RuntimeException {
-		doDestroy();
+	public synchronized void close() throws RuntimeException {
+		checkDestroyed();
+		try {
+			doDestroy();
+		} finally {
+			destroyed = true;
+		}
+	}
+
+	private void checkDestroyed() {
+		if (destroyed)
+			throw new IllegalStateException("WhisperCppContext #" + pointer + " was already destroyed");
 	}
 
 	/** Path as bytes, based on the OS native encoding. */

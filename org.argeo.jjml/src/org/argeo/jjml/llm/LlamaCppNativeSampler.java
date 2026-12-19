@@ -7,6 +7,7 @@ public class LlamaCppNativeSampler implements LongSupplier, AutoCloseable, Clone
 	private final long pointer;
 
 	private LlamaCppSamplerChain samplerChain = null;
+	private volatile boolean destroyed = false;
 
 	LlamaCppNativeSampler(long pointer) {
 		this.pointer = pointer;
@@ -19,16 +20,26 @@ public class LlamaCppNativeSampler implements LongSupplier, AutoCloseable, Clone
 	private native long doClone();
 
 	@Override
-	public void close() throws RuntimeException {
-		if (samplerChain == null)
-			doDestroy();
-		else
+	public synchronized void close() throws RuntimeException {
+		if (samplerChain != null)
 			throw new IllegalStateException("This sampler cannot be closed as it belong to chain " + samplerChain);
+		checkDestroyed();
+		try {
+			doDestroy();
+		} finally {
+			destroyed = true;
+		}
 		// TODO remove it from the chain, and then destroy it?
+	}
+
+	private void checkDestroyed() {
+		if (destroyed)
+			throw new IllegalStateException("Sampler #" + pointer + " was already destroyed");
 	}
 
 	@Override
 	public long getAsLong() {
+		checkDestroyed();
 		return pointer;
 	}
 

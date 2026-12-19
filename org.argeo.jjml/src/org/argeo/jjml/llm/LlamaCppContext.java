@@ -28,6 +28,8 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 	private final long pointer;
 	private final LlamaCppModel model;
 
+	private volatile boolean destroyed = false;
+
 	private final ContextParams initParams;
 
 	// effective parameters
@@ -140,8 +142,18 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 	 * LIFECYCLE
 	 */
 	@Override
-	public void close() throws RuntimeException {
-		doDestroy();
+	public synchronized void close() throws RuntimeException {
+		checkDestroyed();
+		try {
+			doDestroy();
+		} finally {
+			destroyed = true;
+		}
+	}
+
+	private void checkDestroyed() {
+		if (destroyed)
+			throw new IllegalStateException("Context #" + pointer + " was already destroyed");
 	}
 
 	/*
@@ -149,6 +161,7 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 	 */
 	@Override
 	public long getAsLong() {
+		checkDestroyed();
 		return pointer;
 	}
 

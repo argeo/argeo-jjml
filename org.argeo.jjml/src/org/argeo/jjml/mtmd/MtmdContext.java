@@ -8,6 +8,7 @@ import org.argeo.jjml.llm.LlamaCppModel;
 
 public class MtmdContext implements LongSupplier, AutoCloseable {
 	private final long pointer;
+	private volatile boolean destroyed = false;
 
 	public MtmdContext(LlamaCppModel model, Path mmprojPath, int threads) {
 		this.pointer = doInit(model, filePathToNative(mmprojPath), true, threads);
@@ -19,12 +20,23 @@ public class MtmdContext implements LongSupplier, AutoCloseable {
 
 	@Override
 	public long getAsLong() {
+		checkDestroyed();
 		return pointer;
 	}
 
 	@Override
-	public void close() throws RuntimeException {
-		doDestroy();
+	public synchronized void close() throws RuntimeException {
+		checkDestroyed();
+		try {
+			doDestroy();
+		} finally {
+			destroyed = true;
+		}
+	}
+
+	private void checkDestroyed() {
+		if (destroyed)
+			throw new IllegalStateException("MtmdContext #" + pointer + " was already destroyed");
 	}
 
 	/** Path as bytes, based on the OS native encoding. */

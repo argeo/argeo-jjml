@@ -44,7 +44,7 @@ public class LlamaCppModel implements LongSupplier, AutoCloseable {
 
 	private final ModelParams initParams;
 
-	private boolean destroyed = false;
+	private volatile boolean destroyed = false;
 
 	// effective parameters
 	private final int vocabularySize;
@@ -136,10 +136,13 @@ public class LlamaCppModel implements LongSupplier, AutoCloseable {
 	 * LIFECYCLE
 	 */
 	@Override
-	public void close() throws RuntimeException {
+	public synchronized void close() throws RuntimeException {
 		checkDestroyed();
-		doDestroy();
-		destroyed = true;
+		try {
+			doDestroy();
+		} finally {
+			destroyed = true;
+		}
 	}
 
 	private void checkDestroyed() {
