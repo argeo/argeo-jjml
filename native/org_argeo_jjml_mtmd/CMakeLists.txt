@@ -12,3 +12,4 @@ target_link_libraries(${TARGET} PRIVATE	ggml ggml-base llama mtmd)
 endif()
 
 a2_jni_target(${TARGET})
+target_include_directories(${TARGET} PRIVATE ../org_argeo_jjml_llm)

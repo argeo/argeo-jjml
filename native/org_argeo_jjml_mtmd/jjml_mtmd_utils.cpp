@@ -1,6 +1,7 @@
 #include <llama.h>
 #include <mtmd.h>
 
+#include "jjml_llm.h"
 #include "jjml_mtmd.h"
 
 /*
@@ -223,7 +224,8 @@ int32_t jjml_mtmd_eval_chunk_single(mtmd_context *ctx,
 		llama_pos n_past, llama_seq_id seq_id, int32_t n_batch,
 		bool logits_last, llama_pos *new_n_past) {
 	int32_t ret;
-	llama_batch text_batch = llama_batch_init(n_batch, 0, 1);
+	jjml_batch_guard text_batch_guard(n_batch, 0, 1);
+	llama_batch &text_batch = text_batch_guard.batch;
 	auto chunk_type = mtmd_input_chunk_get_type(chunk);
 
 	if (chunk_type == MTMD_INPUT_CHUNK_TYPE_TEXT) {
@@ -248,11 +250,8 @@ int32_t jjml_mtmd_eval_chunk_single(mtmd_context *ctx,
 				text_batch.logits[text_batch.n_tokens - 1] = true;
 			}
 			ret = llama_decode(lctx, text_batch);
-			if (ret != 0) {
-//                LOG_ERR("failed to decode text\n");
-				llama_batch_free(text_batch);
+			if (ret != 0)
 				return ret;
-			}
 			*new_n_past += text_batch.n_tokens;
 		}
 
@@ -265,27 +264,20 @@ int32_t jjml_mtmd_eval_chunk_single(mtmd_context *ctx,
 //        LOG_INF("encoding %s slice...\n", name);
 
 		ret = mtmd_encode_chunk(ctx, chunk);
-		if (ret != 0) {
-//            LOG_ERR("failed to encode %s slice\n", name);
-			llama_batch_free(text_batch);
+		if (ret != 0)
 			return ret;
-		}
 
 //        LOG_INF("%s slice encoded in %" PRId64 " ms\n", name, ggml_time_ms() - t0);
 
 		float *embd = mtmd_get_output_embd(ctx);
 		ret = jjml_mtmd_decode_image_chunk(ctx, lctx, chunk, embd, n_past,
 				seq_id, n_batch, new_n_past);
-		if (ret != 0) {
-//            LOG_ERR("failed to decode %s\n", name);
-			llama_batch_free(text_batch);
+		if (ret != 0)
 			return ret;
-		}
 	} else {
 		GGML_ABORT("chunk type not supported");
 	}
 
-	llama_batch_free(text_batch);
 	return 0;
 }
 
