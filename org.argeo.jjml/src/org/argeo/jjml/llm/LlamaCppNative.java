@@ -46,7 +46,7 @@ public class LlamaCppNative {
 	private final static String JJML_GGML_LIBRARY_NAME = "Java_org_argeo_jjml_ggml";
 	private final static String JJML_LAMA_LIBRARY_NAME = "Java_org_argeo_jjml_llm";
 
-	private static boolean librariesLoaded = false;
+	private static volatile boolean librariesLoaded = false;
 
 	private static Path ggmlLibraryPath;
 	private static Path llamaLibraryPath;
@@ -57,7 +57,7 @@ public class LlamaCppNative {
 	 * STATIC UTILITIES
 	 */
 
-	public static void ensureLibrariesLoaded() {
+	public static synchronized void ensureLibrariesLoaded() {
 		if (librariesLoaded)
 			return;
 		loadLibraries();
@@ -89,9 +89,9 @@ public class LlamaCppNative {
 		});
 		Optional.ofNullable(System.getProperty(SYSTEM_PROPERTY_LIBPATH_JJML_GGML)).ifPresent((path) -> {
 			jjmlGgmlLibraryPath = Paths.get(path);
-			if (!Files.exists(jjmlLlmLibraryPath))
+			if (!Files.exists(jjmlGgmlLibraryPath))
 				throw new IllegalArgumentException(
-						SYSTEM_PROPERTY_LIBPATH_JJML_GGML + " " + jjmlLlmLibraryPath + " does not exist");
+						SYSTEM_PROPERTY_LIBPATH_JJML_GGML + " " + jjmlGgmlLibraryPath + " does not exist");
 		});
 
 		if (ggmlLibraryPath != null) {
