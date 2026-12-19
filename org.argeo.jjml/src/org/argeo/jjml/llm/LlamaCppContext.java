@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.function.LongSupplier;
 
+import org.argeo.jjml.ggml.GgmlThreadPool;
 import org.argeo.jjml.llm.params.ContextParam;
 import org.argeo.jjml.llm.params.ContextParams;
 import org.argeo.jjml.llm.params.PoolingType;
@@ -27,6 +28,8 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 
 	private final long pointer;
 	private final LlamaCppModel model;
+	private final GgmlThreadPool threadPool;
+	private final GgmlThreadPool threadPoolBatch;
 
 	private volatile boolean destroyed = false;
 
@@ -37,6 +40,8 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 	private final int contextSize;
 	private final int batchSize;
 	private final int maxSequenceCount;
+	private final int threadCount;
+	private final int batchThreadCount;
 
 	public LlamaCppContext(LlamaCppModel model) {
 		this(model, DEFAULT_CONTEXT_PARAMS_NATIVE);
@@ -45,26 +50,61 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 	public LlamaCppContext(LlamaCppModel model, ContextParams initParams) {
 		Objects.requireNonNull(model);
 		Objects.requireNonNull(initParams);
-		if (initParams.embeddings() && initParams.n_ubatch() != initParams.n_batch()) {
+		if (initParams.n_threads() < 1)
+			throw new IllegalArgumentException("n_threads must be >= 1: " + initParams.n_threads());
+		if (initParams.n_threads_batch() < 1)
+			throw new IllegalArgumentException("n_threads_batch must be >= 1: " + initParams.n_threads_batch());
+		if (initParams.embeddings() && initParams.n_ubatch() != initParams.n_batch())
 			initParams = initParams.with(ContextParam.n_batch, initParams.n_ubatch());
-		}
+
 		this.pointer = doInit(model, initParams);
 		this.model = model;
 		this.initParams = initParams;
 
-		// effective parameters from native side
-		int poolingTypeCode = doGetPoolingType();
-		poolingType = PoolingType.byCode(poolingTypeCode);
-		contextSize = doGetContextSize();
+		GgmlThreadPool tp = null;
+		GgmlThreadPool tpBatch = null;
+		try {
+			// effective parameters from native side
+			int poolingTypeCode = doGetPoolingType();
+			poolingType = PoolingType.byCode(poolingTypeCode);
+			contextSize = doGetContextSize();
+			batchSize = doGetBatchSize();
+			maxSequenceCount = doGetMaxSequenceCount();
+			threadCount = doGetThreadCount();
+			batchThreadCount = doGetBatchThreadCount();
 
-		batchSize = doGetBatchSize();
-		maxSequenceCount = doGetMaxSequenceCount();
+			if (GgmlThreadPool.isSupported()) {
+				if (threadCount == batchThreadCount) {
+					tp = new GgmlThreadPool(threadCount, false);
+					doAttachThreadpool(tp.getAsLong(), 0);
+				} else {
+					tpBatch = new GgmlThreadPool(batchThreadCount, false);
+					tp = new GgmlThreadPool(threadCount, true);
+					doAttachThreadpool(tp.getAsLong(), tpBatch.getAsLong());
+				}
+			}
+		} catch (Throwable t) {
+			try {
+				doDestroy();
+			} catch (Throwable suppressed) {
+				t.addSuppressed(suppressed);
+			} finally {
+				destroyed = true;
+				closeThreadPool(tp, t);
+				closeThreadPool(tpBatch, t);
+			}
+			throw t;
+		}
+		this.threadPool = tp;
+		this.threadPoolBatch = tpBatch;
 	}
 
 	/*
 	 * NATIVE
 	 */
 	private static native long doInit(LlamaCppModel model, ContextParams params);
+
+	private native void doAttachThreadpool(long threadpoolPointer, long threadpoolBatchPointer);
 
 	private native void doDestroy();
 
@@ -77,6 +117,10 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 	private native int doGetPhysicalBatchSize();
 
 	private native int doGetMaxSequenceCount();
+
+	private native int doGetThreadCount();
+
+	private native int doGetBatchThreadCount();
 
 	private native long doGetStateSize();
 
@@ -144,11 +188,33 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 	@Override
 	public synchronized void close() throws RuntimeException {
 		checkDestroyed();
+		Throwable failure = null;
 		try {
 			doDestroy();
+		} catch (Throwable t) {
+			failure = t;
 		} finally {
 			destroyed = true;
+			failure = closeThreadPool(threadPool, failure);
+			failure = closeThreadPool(threadPoolBatch, failure);
 		}
+		if (failure instanceof RuntimeException)
+			throw (RuntimeException) failure;
+		if (failure instanceof Error)
+			throw (Error) failure;
+	}
+
+	private static Throwable closeThreadPool(GgmlThreadPool pool, Throwable primary) {
+		if (pool == null)
+			return primary;
+		try {
+			pool.close();
+		} catch (Throwable t) {
+			if (primary == null)
+				return t;
+			primary.addSuppressed(t);
+		}
+		return primary;
 	}
 
 	private void checkDestroyed() {
@@ -187,6 +253,14 @@ public class LlamaCppContext implements LongSupplier, AutoCloseable {
 
 	public int getMaxSequenceCount() {
 		return maxSequenceCount;
+	}
+
+	public int getThreadCount() {
+		return threadCount;
+	}
+
+	public int getBatchThreadCount() {
+		return batchThreadCount;
 	}
 
 	/*

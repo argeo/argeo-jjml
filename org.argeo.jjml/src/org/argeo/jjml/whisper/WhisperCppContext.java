@@ -5,11 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.LongSupplier;
 
-import org.argeo.jjml.llm.LlamaCppNative;
-
 public class WhisperCppContext implements LongSupplier, AutoCloseable {
 	static {
-		LlamaCppNative.ensureLibrariesLoaded();
 		WhisperNative.ensureLibrariesLoaded();
 	}
 

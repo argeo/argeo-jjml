@@ -30,6 +30,7 @@ a2_build_sdk_java(${BUNDLES})
 add_dependencies(sdk_java org.argeo.jjml.multimedia)
 
 include(CTest)
+a2_add_test_java(argeo.jjml.sdk/ctests.ggml.AllGgmlCTests)
 a2_add_test_java(argeo.jjml.sdk/ctests.llm.AllLlmCTests)
 a2_add_test_java(argeo.jjml.sdk/ctests.mtmd.AllMtmdCTests)
 a2_add_test_java(argeo.jjml.sdk/ctests.whisper.AllWhisperCTests)

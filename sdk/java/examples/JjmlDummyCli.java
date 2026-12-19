@@ -96,6 +96,7 @@ public class JjmlDummyCli {
 				LlamaCppContext context = new LlamaCppContext(model, defaultContextParams() //
 						.with(ContextParam.n_ctx, Math.min(model.getContextTrainingSize(), 20480)) //
 						.with(ContextParam.n_threads, Runtime.getRuntime().availableProcessors()) //
+						.with(ContextParam.n_threads_batch, Runtime.getRuntime().availableProcessors()) //
 				); //
 				LlamaCppSamplerChain samplerChain = LlamaCppSamplers.newDefaultSampler(); //
 		) {

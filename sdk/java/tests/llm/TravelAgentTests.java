@@ -3,6 +3,7 @@ package tests.llm;
 import static java.lang.System.Logger.Level.DEBUG;
 import static org.argeo.jjml.llm.params.ContextParam.n_ctx;
 import static org.argeo.jjml.llm.params.ContextParam.n_threads;
+import static org.argeo.jjml.llm.params.ContextParam.n_threads_batch;
 import static org.argeo.jjml.llm.util.InstructRole.SYSTEM;
 import static org.argeo.jjml.llm.util.InstructRole.USER;
 
@@ -49,6 +50,7 @@ class TravelAgentTests extends AbstractLlmTests {
 		ContextParams contextParams = LlamaCppContext.defaultContextParams() //
 				.with(n_ctx, contextSize) //
 				.with(n_threads, getParallelism()) //
+				.with(n_threads_batch, getParallelism()) //
 		; //
 
 		try (//
@@ -77,6 +79,7 @@ class TravelAgentTests extends AbstractLlmTests {
 		ContextParams contextParams = LlamaCppContext.defaultContextParams() //
 				.with(n_ctx, contextSize) //
 				.with(n_threads, getParallelism()) //
+				.with(n_threads_batch, getParallelism()) //
 		; //
 
 		final LlamaCppContextState savedState;

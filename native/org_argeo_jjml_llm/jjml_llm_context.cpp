@@ -1,8 +1,6 @@
 #include <cassert>
 #include <stdexcept>
 #include <string>
-#include <thread>
-#include <iostream>
 
 #include <llama.h>
 
@@ -12,8 +10,6 @@
 #include "org_argeo_jjml_llm_LlamaCppContext.h" // IWYU pragma: keep
 
 #include "org_argeo_jjml_llm_.h"
-
-static struct ggml_threadpool *threadpool = NULL;
 
 /*
  * STATE
@@ -258,39 +254,28 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doInit(
 
 		llama_context_params ctx_params = llama_context_default_params();
 		get_context_params(env, contextParams, &ctx_params);
+		assert(ctx_params.n_threads >= 1);
+		assert(ctx_params.n_threads_batch >= 1);
 
 		llama_context *ctx = llama_init_from_model(model, ctx_params);
-		if (ctx == NULL)
+		if (ctx == nullptr)
 			throw std::runtime_error("Failed to create llama.cpp context");
 
-		// Thread pool
-		auto *reg = ggml_backend_dev_backend_reg(
-				ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_CPU));
-		auto *ggml_threadpool_new_fn =
-				(decltype(ggml_threadpool_new)*) ggml_backend_reg_get_proc_address(
-						reg, "ggml_threadpool_new");
-		auto *ggml_threadpool_free_fn =
-				(decltype(ggml_threadpool_free)*) ggml_backend_reg_get_proc_address(
-						reg, "ggml_threadpool_free");
-
-		unsigned int n_threads_os = std::thread::hardware_concurrency();
-		struct ggml_threadpool_params tpp;
-		ggml_threadpool_params_init(&tpp, n_threads_os);
-
-		if (!threadpool) {
-			threadpool = ggml_threadpool_new_fn(&tpp);
-			if (!threadpool) {
-				// FIXME throw exception
-			}
-		}
-
-		llama_attach_threadpool(ctx, threadpool, NULL);
-
-		return (jlong) ctx;
+		return reinterpret_cast<jlong>(ctx);
 	} catch (...) {
 		argeo::jni::throw_to_java(env);
 		return 0;
 	}
+}
+
+JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doAttachThreadpool(
+		JNIEnv *env, jobject obj, jlong threadpoolPointer,
+		jlong threadpoolBatchPointer) {
+	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+	auto *tp = argeo::jni::as_pointer<ggml_threadpool*>(threadpoolPointer);
+	auto *tp_batch = argeo::jni::as_pointer<ggml_threadpool*>(
+			threadpoolBatchPointer);
+	llama_attach_threadpool(ctx, tp, tp_batch);
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doDestroy(
@@ -332,4 +317,16 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetMaxSequenceC
 		JNIEnv *env, jobject obj) {
 	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
 	return llama_n_seq_max(ctx);
+}
+
+JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetThreadCount(
+		JNIEnv *env, jobject obj) {
+	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+	return llama_n_threads(ctx);
+}
+
+JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetBatchThreadCount(
+		JNIEnv *env, jobject obj) {
+	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+	return llama_n_threads_batch(ctx);
 }

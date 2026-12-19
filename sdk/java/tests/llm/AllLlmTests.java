@@ -39,6 +39,7 @@ public class AllLlmTests {
 				new VocabularyTests(model).run();
 
 				new LoadModelTests(model).run();
+				new ContextThreadingTests(model).run();
 //				new EmbeddingsTests(model).run();
 //				new BatchTests(model).run();
 				new JavaSamplerTests(model).run();

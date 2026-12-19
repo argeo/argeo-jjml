@@ -54,6 +54,7 @@ public class InstructDialogue implements AutoCloseable, Function<String, String>
 		ContextParams contextParams = newContextParams() //
 				.with(ContextParam.n_ctx, contextSize) //
 				.with(ContextParam.n_threads, parallelism) //
+				.with(ContextParam.n_threads_batch, parallelism) //
 		;
 
 		context = new LlamaCppContext(model, contextParams);

@@ -5,19 +5,19 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Optional;
 
-import org.argeo.jjml.ggml.GgmlBackend;
+import org.argeo.jjml.ggml.GgmlNative;
 
 /**
- * Loads the shared libraries, possibly using system properties explicitly
- * setting them. If it is used to set them programmatically, it must be done
- * before accessing any other class.
+ * Loads the llama.cpp native shared libraries, possibly using system properties
+ * explicitly setting them. If it is used to set them programmatically, it must
+ * be done before accessing any other class.
  */
 public class LlamaCppNative {
 	/**
-	 * System property to explicitly specify the path of the GGML shared library to
-	 * use.
+	 * @deprecated Use {@link GgmlNative#SYSTEM_PROPERTY_LIBPATH_GGML}.
 	 */
-	public final static String SYSTEM_PROPERTY_LIBPATH_GGML = "jjml.libpath.ggml";
+	@Deprecated
+	public final static String SYSTEM_PROPERTY_LIBPATH_GGML = GgmlNative.SYSTEM_PROPERTY_LIBPATH_GGML;
 	/**
 	 * System property to explicitly specify the path of the llama.cpp shared
 	 * library to use.
@@ -29,52 +29,46 @@ public class LlamaCppNative {
 	 */
 	public final static String SYSTEM_PROPERTY_LIBPATH_JJML_LLM = "jjml.libpath.jjml.llm";
 	/**
-	 * System property to explicitly specify the path of the GGML JNI shared library
-	 * to use.
+	 * @deprecated Use {@link GgmlNative#SYSTEM_PROPERTY_LIBPATH_JJML_GGML}.
 	 */
-	public final static String SYSTEM_PROPERTY_LIBPATH_JJML_GGML = "jjml.libpath.jjml.ggml";
+	@Deprecated
+	public final static String SYSTEM_PROPERTY_LIBPATH_JJML_GGML = GgmlNative.SYSTEM_PROPERTY_LIBPATH_JJML_GGML;
 
 	/**
-	 * Environment properties enabling to swap NVRAM to physical memory if needed.
-	 * 
-	 * @see <a href=
-	 *      "https://github.com/ggerganov/llama.cpp/blob/master/docs/build.md">llama.cpp
-	 *      build documentation</a>
+	 * @deprecated Use {@link GgmlNative#ENV_GGML_CUDA_ENABLE_UNIFIED_MEMORY}.
 	 */
-	public final static String ENV_GGML_CUDA_ENABLE_UNIFIED_MEMORY = "GGML_CUDA_ENABLE_UNIFIED_MEMORY";
+	@Deprecated
+	public final static String ENV_GGML_CUDA_ENABLE_UNIFIED_MEMORY = GgmlNative.ENV_GGML_CUDA_ENABLE_UNIFIED_MEMORY;
 
-	private final static String JJML_GGML_LIBRARY_NAME = "Java_org_argeo_jjml_ggml";
-	private final static String JJML_LAMA_LIBRARY_NAME = "Java_org_argeo_jjml_llm";
+	private final static String JJML_LLM_LIBRARY_NAME = "Java_org_argeo_jjml_llm";
 
 	private static boolean librariesLoaded = false;
 
-	private static Path ggmlLibraryPath;
 	private static Path llamaLibraryPath;
 	private static Path jjmlLlmLibraryPath;
-	private static Path jjmlGgmlLibraryPath;
 
 	/*
 	 * STATIC UTILITIES
 	 */
+	public static boolean isAvailable() {
+		try {
+			ensureLibrariesLoaded();
+			return true;
+		} catch (UnsatisfiedLinkError e) {
+			return false;
+		}
+	}
 
 	public synchronized static void ensureLibrariesLoaded() {
 		if (librariesLoaded)
 			return;
+		GgmlNative.ensureLibrariesLoaded();
 		loadLibraries();
 	}
 
 	synchronized static void loadLibraries() {
 		checkLibrariesNotLoaded();
 
-		// Initialization fails if explicitly found libraries are not found, since it
-		// assumed that it will be used in a development or debugging context, which can
-		// be messy.
-		Optional.ofNullable(System.getProperty(SYSTEM_PROPERTY_LIBPATH_GGML)).ifPresent((path) -> {
-			ggmlLibraryPath = Paths.get(path);
-			if (!Files.exists(ggmlLibraryPath))
-				throw new IllegalArgumentException(
-						SYSTEM_PROPERTY_LIBPATH_GGML + " " + ggmlLibraryPath + " does not exist");
-		});
 		Optional.ofNullable(System.getProperty(SYSTEM_PROPERTY_LIBPATH_LLAMACPP)).ifPresent((path) -> {
 			llamaLibraryPath = Paths.get(path);
 			if (!Files.exists(llamaLibraryPath))
@@ -87,41 +81,15 @@ public class LlamaCppNative {
 				throw new IllegalArgumentException(
 						SYSTEM_PROPERTY_LIBPATH_JJML_LLM + " " + jjmlLlmLibraryPath + " does not exist");
 		});
-		Optional.ofNullable(System.getProperty(SYSTEM_PROPERTY_LIBPATH_JJML_GGML)).ifPresent((path) -> {
-			jjmlGgmlLibraryPath = Paths.get(path);
-			if (!Files.exists(jjmlGgmlLibraryPath))
-				throw new IllegalArgumentException(
-						SYSTEM_PROPERTY_LIBPATH_JJML_GGML + " " + jjmlGgmlLibraryPath + " does not exist");
-		});
 
-		if (ggmlLibraryPath != null) {
-			System.load(ggmlLibraryPath.toAbsolutePath().toString());
-//			logger.log(Level.WARNING, "GGML library loaded from " + ggmlLibraryPath);
-		}
-		if (llamaLibraryPath != null) {
+		if (llamaLibraryPath != null)
 			System.load(llamaLibraryPath.toAbsolutePath().toString());
-//			logger.log(Level.WARNING, "llama.cpp library loaded from " + llamaLibraryPath);
-		}
 
-		// GGML
-		// TODO move it to GGML package
-		if (jjmlGgmlLibraryPath != null) {
-			System.load(jjmlGgmlLibraryPath.toAbsolutePath().toString());
-		} else {
-			// default behavior
-			System.loadLibrary(JJML_GGML_LIBRARY_NAME);
-		}
-		GgmlBackend.loadAllBackends();
-
-		// llama.cpp
-		if (jjmlLlmLibraryPath != null) {
+		if (jjmlLlmLibraryPath != null)
 			System.load(jjmlLlmLibraryPath.toAbsolutePath().toString());
-		} else {
-			// default behavior
-			System.loadLibrary(JJML_LAMA_LIBRARY_NAME);
-		}
+		else
+			System.loadLibrary(JJML_LLM_LIBRARY_NAME);
 
-		// TODO register the stack where libraries were already loaded
 		librariesLoaded = true;
 	}
 
@@ -135,9 +103,12 @@ public class LlamaCppNative {
 		LlamaCppNative.llamaLibraryPath = llamaLibraryPath;
 	}
 
+	/**
+	 * @deprecated Use {@link GgmlNative#setGgmlLibraryPath(Path)}.
+	 */
+	@Deprecated
 	public synchronized static void setGgmlLibraryPath(Path ggmlLibraryPath) {
-		checkLibrariesNotLoaded();
-		LlamaCppNative.ggmlLibraryPath = ggmlLibraryPath;
+		GgmlNative.setGgmlLibraryPath(ggmlLibraryPath);
 	}
 
 	/** Fails if libraries already loaded. */

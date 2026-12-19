@@ -1,6 +1,6 @@
 package org.argeo.jjml.whisper;
 
-import org.argeo.jjml.llm.LlamaCppNative;
+import org.argeo.jjml.ggml.GgmlNative;
 
 /** Availability of the native bindings to whisper.cpp. */
 public class WhisperNative {
@@ -23,7 +23,7 @@ public class WhisperNative {
 	public synchronized static void ensureLibrariesLoaded() {
 		if (librariesLoaded)
 			return;
-		LlamaCppNative.ensureLibrariesLoaded();
+		GgmlNative.ensureLibrariesLoaded();
 		loadLibraries();
 	}
 

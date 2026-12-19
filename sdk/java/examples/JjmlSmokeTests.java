@@ -6,6 +6,7 @@ import static org.argeo.jjml.llm.LlamaCppModel.defaultModelParams;
 import static org.argeo.jjml.llm.params.ContextParam.n_batch;
 import static org.argeo.jjml.llm.params.ContextParam.n_ctx;
 import static org.argeo.jjml.llm.params.ContextParam.n_threads;
+import static org.argeo.jjml.llm.params.ContextParam.n_threads_batch;
 import static org.argeo.jjml.llm.util.InstructRole.SYSTEM;
 import static org.argeo.jjml.llm.util.InstructRole.USER;
 
@@ -67,6 +68,7 @@ class JjmlSmokeTests {
 							.with(n_ctx, 1024) //
 							.with(n_batch, 512) //
 							.with(n_threads, Runtime.getRuntime().availableProcessors()) //
+							.with(n_threads_batch, Runtime.getRuntime().availableProcessors()) //
 					); //
 					LlamaCppSamplerChain chain = LlamaCppSamplers.newDefaultSampler(false); //
 			) {
