@@ -16,7 +16,7 @@ No tooling or application is provided, except some examples for testing and deve
 The applications targeted by this library are mostly enterprise Java systems in regulated, sovereign or sustainable industries (where running LLMs on premise or on a private cloud is a requirement). But it can also be helpful when developing or patching ggml-based native libraries, by providing a simple way to write robust scripted tests or small prototypes using modern Java features such as `jdk.jshell`, `jdk.httpserver`, WebSocket client, etc.
 
 ## Features ##
-- Java 11, 17, 21 and 25 support
+- Java 17, 21 and 25 support
 - Persistence of context state, typically in order to "pre-compile" prompt prefixes
 - Parallel batches
 - Embeddings
@@ -53,7 +53,7 @@ One can then run some smoke tests:
 java -ea \
  -cp "build/a2/org.argeo.jjml/*" \
  -Djava.library.path=build/a2/lib/$(uname -m)-linux-gnu/org.argeo.jjml:build/a2/lib/$(uname -m)-linux-gnu/org.argeo.tp.ggml \
- sdk/jbin/JjmlSmokeTests.java \
+ sdk/java/examples/JjmlSmokeTests.java \
  allenai/OLMo-2-0425-1B-Instruct-GGUF
 ```
 or a basic CLI:
@@ -61,7 +61,7 @@ or a basic CLI:
 java \
  -cp "build/a2/org.argeo.jjml/*" \
  -Djava.library.path=build/a2/lib/$(uname -m)-linux-gnu/org.argeo.jjml:build/a2/lib/$(uname -m)-linux-gnu/org.argeo.tp.ggml \
- sdk/jbin/JjmlDummyCli.java \
+ sdk/java/examples/JjmlDummyCli.java \
  allenai/OLMo-2-0425-1B-Instruct-GGUF
 ```
 
@@ -75,7 +75,7 @@ If both ggml and llama.cpp are available as system libraries, only the (tiny) JJ
 
 When building the reference submodules, setting `-DJJML_FORCE_BUILD_LLAMA_GGML=ON` will build with the ggml version included in `native/tp/llama.cpp`. The default is to build with the separate `native/tp/ggml` reference submodule. This is useful when testing with the latest version of llama.cpp or a development branch.
 
-By default, the Java part of JJML is built for the minimal supported Java version (that is, Java 11). In order to build for a later Java version, set `A2_JAVA_RELEASE` when configuring the CMake build, e.g. `-DA2_JAVA_RELEASE=21`.
+By default, the Java part of JJML is built for the minimal supported Java version (that is, Java 17). In order to build for a later Java version, set `A2_JAVA_RELEASE` when configuring the CMake build, e.g. `-DA2_JAVA_RELEASE=21`.
 
 While a lot of work goes into making this build straightforward and portable, there must be a clear baseline:
 - The reference build for Linux is on Debian Sid (amd64/x86_64 and arm64/aarch64), using the official Debian packages for ggml and llama.cpp. (JJML's lead developer is a regular contributor to this Debian packaging effort)
@@ -105,7 +105,7 @@ $env:Path = "build/a2/lib/x86_64-win32-default/org.argeo.tp.ggml"
 & "$env:JAVA_HOME/bin/java" -ea `
  -cp "build/a2/org.argeo.jjml/*" `
  "-Djava.library.path=build/a2/lib/x86_64-win32-default/org.argeo.jjml;build/a2/lib/x86_64-win32-default/org.argeo.tp.ggml" `
- sdk/jbin/JjmlSmokeTests.java `
+ sdk/java/examples/JjmlSmokeTests.java `
  allenai/OLMo-2-0425-1B-Instruct-GGUF
 ```
 

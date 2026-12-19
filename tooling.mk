@@ -238,10 +238,6 @@ jmod-jjml: a2-prepare-output
 jmod-jjml-multimedia: a2-prepare-output
 	$(call a2_jmod_prepare_output,$(JMOD_JJML_MULTIMEDIA))
 	$(COPY) COPYING.LESSER NOTICE $(JMODS_BASE)/$(JMOD_JJML_MULTIMEDIA)/legal
-	
-	# examples
-	#mkdir -p $(JMODS_BASE)/$(JMOD_JJML_MULTIMEDIA)/man/examples
-	#$(COPY) -v sdk/jbin/*.java $(JMODS_BASE)/$(JMOD_JJML_MULTIMEDIA)/man/examples
 
 	$(call a2_jmod_create_lib,$(JMOD_JJML_MULTIMEDIA))
 
