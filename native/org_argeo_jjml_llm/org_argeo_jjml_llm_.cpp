@@ -116,30 +116,24 @@ static void jjml_llm_free_backend() {
  */
 /** Called when the library is loaded, before any other function. */
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
-	// load a new JNIEnv
-	JNIEnv *env;
 #ifdef __ANDROID__
-    vm->AttachCurrentThreadAsDaemon(&env, nullptr);
+	constexpr jint jni_version = JNI_VERSION_1_6;
 #else
-    vm->AttachCurrentThreadAsDaemon((void**) &env, nullptr);
+	constexpr jint jni_version = JNI_VERSION_10;
 #endif
+	JNIEnv *env = nullptr;
+	if (vm->GetEnv(reinterpret_cast<void**>(&env), jni_version) != JNI_OK)
+		return JNI_ERR;
 
 	try {
-		// cache Java references
 		org_argeo_jjml_llm_(env);
-
-		// initialize llama.cpp backend
 		jjml_llm_init_backend();
 	} catch (...) {
 		argeo::jni::throw_to_java(env);
 		return JNI_ERR;
 	}
 
-#ifdef __ANDROID__
-	return JNI_VERSION_1_6;
-#else
-    return JNI_VERSION_10;
-#endif
+	return jni_version;
 }
 
 void JNI_OnUnload(JavaVM *vm, void *reserved) {

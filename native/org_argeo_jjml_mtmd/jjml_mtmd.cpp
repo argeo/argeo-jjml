@@ -86,6 +86,8 @@ JNIEXPORT jintArray JNICALL Java_org_argeo_jjml_mtmd_MtmdProcessor_doSingleTurn(
 		std::vector<llama_token> generated_tokens;
 		for (int i = 0; i < n_predict; i++) {
 			llama_token token_id = llama_sampler_sample(smpl, ctx, -1);
+			if (env->ExceptionCheck())
+				return nullptr;
 			generated_tokens.push_back(token_id);
 
 			if (llama_vocab_is_eog(vocab, token_id))

@@ -105,16 +105,28 @@ void jjml_llm_sampler_java_apply(struct llama_sampler *smpl,
 	const auto *ctx = static_cast<jjml_llm_sampler_java*>(smpl->ctx);
 	JNIEnv *env;
 	argeo::jni::load_thread_jnienv(ctx->jvm, &env);
+	if (env->ExceptionCheck())
+		return;
 
 	jobject buf = env->NewDirectByteBuffer(cur_p->data,
 			cur_p->size * sizeof(llama_token_data));
+	if (buf == nullptr) {
+		if (cur_p->selected < 0 && cur_p->size > 0)
+			cur_p->selected = 0;
+		return;
+	}
 	jlong selected = env->CallLongMethod(ctx->obj, ctx->applyMethod, buf,
 			cur_p->size, cur_p->selected, cur_p->sorted);
 
+	env->DeleteLocalRef(buf);
+
+	if (env->ExceptionCheck()) {
+		if (cur_p->selected < 0 && cur_p->size > 0)
+			cur_p->selected = 0;
+		return;
+	}
 	if (selected >= 0)
 		cur_p->selected = static_cast<int64_t>(selected);
-
-	env->DeleteLocalRef(buf);
 }
 
 void jjml_llm_sampler_java_accept(struct llama_sampler *smpl,
@@ -122,6 +134,8 @@ void jjml_llm_sampler_java_accept(struct llama_sampler *smpl,
 	const auto *ctx = static_cast<jjml_llm_sampler_java*>(smpl->ctx);
 	JNIEnv *env;
 	argeo::jni::load_thread_jnienv(ctx->jvm, &env);
+	if (env->ExceptionCheck())
+		return;
 
 	env->CallVoidMethod(ctx->obj, ctx->acceptMethod, token);
 }
@@ -130,6 +144,8 @@ void jjml_llm_sampler_java_reset(struct llama_sampler *smpl) {
 	const auto *ctx = static_cast<jjml_llm_sampler_java*>(smpl->ctx);
 	JNIEnv *env;
 	argeo::jni::load_thread_jnienv(ctx->jvm, &env);
+	if (env->ExceptionCheck())
+		return;
 
 	env->CallVoidMethod(ctx->obj, ctx->resetMethod);
 }

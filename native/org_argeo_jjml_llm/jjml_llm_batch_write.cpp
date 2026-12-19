@@ -121,6 +121,8 @@ static jint jjml_llm_batch_processor_write(llama_context *ctx,
 		for (int i = 0; i < batch.n_tokens; i++) {
 			llama_token token = batch.token[i];
 			llama_sampler_accept(smpl, token);
+			if (env->ExceptionCheck())
+				return cur_pos;
 		}
 
 		cur_pos = cur_pos + batch.n_tokens;

@@ -29,7 +29,7 @@ static std::vector<llama_token_data> jjml_get_logits(llama_context *ctx,
 	return cur;
 }
 
-static llama_token jjml_check_grammar(llama_context *ctx, int idx,
+static llama_token jjml_check_grammar(JNIEnv *env, llama_context *ctx, int idx,
 		llama_sampler *chain, llama_sampler *grmr, llama_token id) {
 	// check if it the sampled token fits the grammar
 	{
@@ -52,6 +52,8 @@ static llama_token jjml_check_grammar(llama_context *ctx, int idx,
 
 	llama_sampler_apply(grmr, &cur_p);
 	llama_sampler_apply(chain, &cur_p);
+	if (env->ExceptionCheck())
+		return 0;
 
 	if (cur_p.selected == -1)
 		throw std::runtime_error(
@@ -136,6 +138,8 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 			llama_token new_token_id;
 			if (grmr == nullptr) {
 				new_token_id = llama_sampler_sample(smpl, ctx, output_ids[i]);
+				if (env->ExceptionCheck())
+					return cur_pos;
 
 			} else {	// grammar handling require lower-level methods
 				std::vector<llama_token_data> cur = jjml_get_logits(ctx,
@@ -144,12 +148,18 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 						false, };
 
 				llama_sampler_apply(smpl, &cur_p);
+				if (env->ExceptionCheck())
+					return cur_pos;
 				llama_token candidate = cur_p.data[cur_p.selected].id;
-				new_token_id = jjml_check_grammar(ctx, output_ids[i], smpl,
+				new_token_id = jjml_check_grammar(env, ctx, output_ids[i], smpl,
 						grmr, candidate);
+				if (env->ExceptionCheck())
+					return cur_pos;
 
 				llama_sampler_accept(grmr, new_token_id);
 				llama_sampler_accept(smpl, new_token_id);
+				if (env->ExceptionCheck())
+					return cur_pos;
 			} //
 			PERF_END("sampling");
 
