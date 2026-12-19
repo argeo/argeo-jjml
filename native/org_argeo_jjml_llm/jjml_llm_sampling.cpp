@@ -71,25 +71,21 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitDist__I(
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitGrammar(
 		JNIEnv *env, jclass, jobject modelObj, jbyteArray grammarStr,
 		jbyteArray rootStr) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, modelObj);
-	const llama_vocab *vocab = llama_model_get_vocab(model);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, modelObj);
+		const llama_vocab *vocab = llama_model_get_vocab(model);
 
-	void *u8_grammar_arr = env->GetPrimitiveArrayCritical(grammarStr, 0);
-	std::string u8_grammar(static_cast<char*>(u8_grammar_arr),
-			env->GetArrayLength(grammarStr));
+		std::string u8_grammar = argeo::jni::to_string(env, grammarStr);
+		std::string u8_root = argeo::jni::to_string(env, rootStr);
 
-	void *u8_root_arr = env->GetPrimitiveArrayCritical(rootStr, 0);
-	std::string u8_root(static_cast<char*>(u8_root_arr),
-			env->GetArrayLength(rootStr));
+		llama_sampler *smpl = llama_sampler_init_grammar(vocab, //
+				u8_grammar.c_str(), u8_root.c_str());
 
-	llama_sampler *smpl = llama_sampler_init_grammar(vocab, //
-			u8_grammar.c_str(), u8_root.c_str());
-
-	// clean up
-	env->ReleasePrimitiveArrayCritical(grammarStr, u8_grammar_arr, 0);
-	env->ReleasePrimitiveArrayCritical(rootStr, u8_root_arr, 0);
-
-	return reinterpret_cast<jlong>(smpl);
+		return reinterpret_cast<jlong>(smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 /*
@@ -115,9 +111,9 @@ void jjml_llm_sampler_java_apply(struct llama_sampler *smpl,
 	jlong selected = env->CallLongMethod(ctx->obj, ctx->applyMethod, buf,
 			cur_p->size, cur_p->selected, cur_p->sorted);
 
-	if (selected >= 0) {
+	if (selected >= 0)
 		cur_p->selected = static_cast<int64_t>(selected);
-	}
+
 	env->DeleteLocalRef(buf);
 }
 
@@ -150,7 +146,6 @@ void jjml_llm_sampler_java_free(struct llama_sampler *smpl) {
 
 static const char* jjml_llm_sampler_java_name(
 		const struct llama_sampler *smpl) {
-	//return "java";
 	const auto *ctx = static_cast<jjml_llm_sampler_java*>(smpl->ctx);
 	return ctx->name;
 }
@@ -164,7 +159,6 @@ static struct llama_sampler_i jjml_llm_sampler_java_i = {
 /* .free   = */jjml_llm_sampler_java_free, };
 
 struct llama_sampler* jjml_llm_sampler_init_java(JNIEnv *env, jobject obj) {
-//	jclass clss = argeo::jni::find_jclass(env, JCLASS_JAVA_SAMPLER);
 	jjml_llm_sampler_java *ctx = new jjml_llm_sampler_java { env->NewGlobalRef(
 			obj), //
 	LlamaCppJavaSampler__apply, //
