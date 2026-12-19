@@ -155,7 +155,7 @@ public class GgmlBackend {
 			Path backendPath = basePath.resolve(dllName);
 			if (Files.exists(backendPath)) {
 				long pointer = doLoadBackend(filePathToNative(backendPath));
-				if (pointer > 0) {
+				if (pointer != 0) {
 					// TODO log it
 					GgmlBackend backend = new GgmlBackend(pointer, backendName.name(), backendPath);
 					loadedBackends.add(backend);
