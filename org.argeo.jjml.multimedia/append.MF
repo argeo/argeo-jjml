@@ -1,0 +1,7 @@
+Import-Package: javax.imageio,
+ javax.sound.sampled,
+ org.argeo.jjml.llm,
+ org.argeo.jjml.llm.params,
+ org.argeo.jjml.llm.util,
+ org.argeo.jjml.mtmd,
+ org.argeo.jjml.whisper
