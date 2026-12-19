@@ -52,8 +52,7 @@ public class WhisperTranscription {
 		buf16i.order(audioFormat.isBigEndian() ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
 
 		ByteBuffer buf32f = ByteBuffer.allocateDirect(buf16i.limit() * 2);
-		// ByteBuffer buf32f = ByteBuffer.allocate(buf16i.limit() * 2);
-		buf32f.order(audioFormat.isBigEndian() ? ByteOrder.BIG_ENDIAN : ByteOrder.LITTLE_ENDIAN);
+		buf32f.order(ByteOrder.nativeOrder());
 
 		ShortBuffer shortBuf = buf16i.asShortBuffer();
 		FloatBuffer floatBuf = buf32f.asFloatBuffer();
