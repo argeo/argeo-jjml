@@ -113,7 +113,8 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 
 	int next_idx = 0;
 
-	llama_batch batch = llama_batch_init(n_parallel, 0, n_parallel);
+	jjml_batch_guard batch_guard(n_parallel, 0, n_parallel);
+	llama_batch &batch = batch_guard.batch;
 
 	// FIXME deal more precisely with the upper limit
 	int n_predict = cur_pos + max_decodes;
@@ -204,12 +205,6 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 			throw std::runtime_error("Decode failed");
 	}
 
-	// clean up
-// !! dereference what Java owns before batch is freed
-//	for (size_t i = 0; i < n_parallel; i++) {
-//		batch.seq_id[i] = nullptr;
-//	}
-	llama_batch_free(batch);
 	PERF_END(__func__);
 
 	// clean up

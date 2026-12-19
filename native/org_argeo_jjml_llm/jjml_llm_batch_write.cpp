@@ -1,7 +1,6 @@
 #include <stddef.h>
 #include <algorithm>
 #include <cassert>
-#include <exception>
 #include <stdexcept>
 #include <vector>
 
@@ -65,9 +64,10 @@ static jint jjml_llm_batch_processor_write(llama_context *ctx,
 		const int seq_idx = 0;
 		int input_tokens_size = seq_tokens_size[seq_idx];
 
-		llama_batch batch = llama_batch_init(
+		jjml_batch_guard batch_guard(
 				std::max((size_t) input_tokens_size, (size_t) n_parallel), 0,
 				n_parallel);
+		llama_batch &batch = batch_guard.batch;
 
 		for (size_t i = 0; i < input_tokens_size; i++) {
 			// FIXME deal with null input
@@ -125,39 +125,33 @@ static jint jjml_llm_batch_processor_write(llama_context *ctx,
 		}
 
 		cur_pos = cur_pos + batch.n_tokens;
-		llama_batch_free(batch);
 
 	} else {
 		assert(inputs_count == n_parallel);
 
-		llama_batch batch = llama_batch_init(total_tokens, 0, n_parallel);
-		try {
-			for (size_t j = 0; j < n_parallel; j++) {
-				for (size_t i = 0; i < seq_tokens_size[j]; i++) {
-					// FIXME deal with null input
-					batch.token[batch.n_tokens] = seq_tokens[j][i];
-					batch.pos[batch.n_tokens] = cur_pos;
-					batch.n_seq_id[batch.n_tokens] = 1;
-					batch.seq_id[batch.n_tokens][0] = sequence_ids[j];
-					batch.logits[batch.n_tokens] = false;
-					batch.n_tokens++;
-					cur_pos++;
-				}
-
-				if (lastLogits) {
-					batch.logits[batch.n_tokens - 1] = true;
-					output_ids[j] = batch.n_tokens - 1;
-				}
+		jjml_batch_guard batch_guard(total_tokens, 0, n_parallel);
+		llama_batch &batch = batch_guard.batch;
+		for (size_t j = 0; j < n_parallel; j++) {
+			for (size_t i = 0; i < seq_tokens_size[j]; i++) {
+				// FIXME deal with null input
+				batch.token[batch.n_tokens] = seq_tokens[j][i];
+				batch.pos[batch.n_tokens] = cur_pos;
+				batch.n_seq_id[batch.n_tokens] = 1;
+				batch.seq_id[batch.n_tokens][0] = sequence_ids[j];
+				batch.logits[batch.n_tokens] = false;
+				batch.n_tokens++;
+				cur_pos++;
 			}
 
-			// TODO deal with encoder models?
-			if (llama_decode(ctx, batch) != 0)
-				throw std::runtime_error("Decode failed");
-		} catch (...) {
-			llama_batch_free(batch);
-			throw std::current_exception();
+			if (lastLogits) {
+				batch.logits[batch.n_tokens - 1] = true;
+				output_ids[j] = batch.n_tokens - 1;
+			}
 		}
-		llama_batch_free(batch);
+
+		// TODO deal with encoder models?
+		if (llama_decode(ctx, batch) != 0)
+			throw std::runtime_error("Decode failed");
 	}
 
 	PERF_END(__func__);

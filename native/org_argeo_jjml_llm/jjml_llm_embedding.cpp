@@ -113,7 +113,8 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppEmbeddingProcessor_doProc
 		int n_batch = llama_n_batch(ctx);
 		const enum llama_pooling_type pooling_type = llama_pooling_type(ctx);
 
-		struct llama_batch batch = llama_batch_init(n_batch, 0, 1);
+		jjml_batch_guard batch_guard(n_batch, 0, 1);
+		llama_batch &batch = batch_guard.batch;
 
 		int n_prompts = env->GetArrayLength(tokenLists);
 
