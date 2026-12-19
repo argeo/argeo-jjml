@@ -28,4 +28,25 @@ void jjml_llm_batch_add(struct llama_batch &batch, llama_token id,
  */
 void jjml_llm_batch_clear(struct llama_batch &batch);
 
+/**
+ * @brief Non-copyable RAII guard for a llama_batch.
+ *
+ * Allocates a batch with llama_batch_init on construction and guarantees
+ * llama_batch_free on scope exit (normal return or exception).
+ */
+struct jjml_batch_guard {
+	llama_batch batch;
+
+	jjml_batch_guard(int32_t n_tokens, int32_t embd, int32_t n_seq_max) :
+			batch(llama_batch_init(n_tokens, embd, n_seq_max)) {
+	}
+
+	~jjml_batch_guard() {
+		llama_batch_free(batch);
+	}
+
+	jjml_batch_guard(const jjml_batch_guard&) = delete;
+	jjml_batch_guard& operator=(const jjml_batch_guard&) = delete;
+};
+
 #endif
