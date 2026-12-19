@@ -15,7 +15,6 @@
 
 // CONSTANTS
 static const size_t META_BUFFER_SIZE = 1024;
-static const size_t META_BIG_BUFFER_SIZE = 20480;
 
 /*
  * PARAMETERS
@@ -28,10 +27,6 @@ static void get_model_params(JNIEnv *env, jobject params,
 			env->GetMethodID(clss, "n_gpu_layers", "()I"));
 	mparams->vocab_only = env->CallBooleanMethod(params,
 			env->GetMethodID(clss, "vocab_only", "()Z"));
-//	mparams->use_mmap = env->CallBooleanMethod(params,
-//			env->GetMethodID(clss, "use_mmap", "()Z"));
-//	mparams->use_mlock = env->CallBooleanMethod(params,
-//			env->GetMethodID(clss, "use_mlock", "()Z"));
 }
 
 JNIEXPORT jobject JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_newModelParams(
@@ -218,10 +213,10 @@ JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetDescript
 		if (length == -1)
 			throw std::runtime_error("Cannot read model description ");
 		std::string u8_res;
-		if (length > META_BUFFER_SIZE) { // big description
-			char big_buf[META_BIG_BUFFER_SIZE];
-			length = llama_model_desc(model, big_buf, length);
-			u8_res = std::string(big_buf, length);
+		if (length >= static_cast<int32_t>(META_BUFFER_SIZE)) {
+			std::vector<char> big_buf(static_cast<size_t>(length) + 1);
+			length = llama_model_desc(model, big_buf.data(), big_buf.size());
+			u8_res = std::string(big_buf.data(), length);
 		} else {
 			u8_res = std::string(buf, length);
 		}
