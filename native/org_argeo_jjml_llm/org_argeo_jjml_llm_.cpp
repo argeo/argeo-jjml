@@ -124,13 +124,16 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
     vm->AttachCurrentThreadAsDaemon((void**) &env, nullptr);
 #endif
 
-	// cache Java references
-	org_argeo_jjml_llm_(env);
+	try {
+		// cache Java references
+		org_argeo_jjml_llm_(env);
 
-//	vm->DetachCurrentThread();
-
-	// initialize llama.cpp backend
-	jjml_llm_init_backend();
+		// initialize llama.cpp backend
+		jjml_llm_init_backend();
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return JNI_ERR;
+	}
 
 #ifdef __ANDROID__
 	return JNI_VERSION_1_6;

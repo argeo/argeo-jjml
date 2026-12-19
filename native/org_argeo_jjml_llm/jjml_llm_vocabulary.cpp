@@ -199,21 +199,25 @@ JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppVocabulary_doDeToke
 JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppVocabulary_doDeTokenizeAsUtf8Bytes(
 		JNIEnv *env, jclass, jlong pointer, jobject tokensBuf, jint pos,
 		jint size, jboolean removeSpecial, jboolean unparseSpecial) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(pointer);
-	const llama_vocab *vocab = llama_model_get_vocab(model);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(pointer);
+		const llama_vocab *vocab = llama_model_get_vocab(model);
 
-	void *tokens_arr = env->GetDirectBufferAddress(tokensBuf);
-	if (tokens_arr == NULL)
-		throw std::invalid_argument("Output is not a direct buffer");
-	llama_token *tokens = static_cast<llama_token*>(tokens_arr) + pos;
+		void *tokens_arr = env->GetDirectBufferAddress(tokensBuf);
+		if (tokens_arr == NULL)
+			throw std::invalid_argument("Output is not a direct buffer");
+		llama_token *tokens = static_cast<llama_token*>(tokens_arr) + pos;
 
-	std::string text = jjml_tokens_to_cpp_string(vocab, tokens, size,
-			removeSpecial, unparseSpecial);
+		std::string text = jjml_tokens_to_cpp_string(vocab, tokens, size,
+				removeSpecial, unparseSpecial);
 
-	jbyteArray res = env->NewByteArray(text.size());
-	env->SetByteArrayRegion(res, 0, text.size(),
-			reinterpret_cast<jbyte*>(text.data()));
-	return res;
+		jbyteArray res = env->NewByteArray(text.size());
+		env->SetByteArrayRegion(res, 0, text.size(),
+				reinterpret_cast<jbyte*>(text.data()));
+		return res;
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppVocabulary_doDeTokenizeAsUtf8(

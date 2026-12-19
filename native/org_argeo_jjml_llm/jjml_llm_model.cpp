@@ -36,18 +36,21 @@ static void get_model_params(JNIEnv *env, jobject params,
 
 JNIEXPORT jobject JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_newModelParams(
 		JNIEnv *env, jclass) {
-	llama_model_params mparams = llama_model_default_params();
+	try {
+		llama_model_params mparams = llama_model_default_params();
 
-	jobject res = env->NewObject(
-			argeo::jni::find_jclass(env, JCLASS_MODEL_PARAMS), //
-			ModelParams__init, //
-			mparams.n_gpu_layers, //
-			mparams.vocab_only, //
-			false, //
-			false //
-			);
-	//set_model_params(env, res, default_mparams);
-	return res;
+		jobject res = env->NewObject(
+				argeo::jni::find_jclass(env, JCLASS_MODEL_PARAMS), //
+				ModelParams__init, //
+				mparams.n_gpu_layers, //
+				mparams.vocab_only, //
+				false, //
+				false //
+				);
+		return res;
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
+	}
 }
 
 /*

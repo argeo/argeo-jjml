@@ -40,16 +40,23 @@ JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetStateD
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetStateData(
 		JNIEnv *env, jobject obj, jobject buf, jint offset) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
 
-	size_t size = llama_state_get_size(ctx);
-	void *dst = env->GetDirectBufferAddress(buf);
-	if (dst == NULL)
-		throw std::invalid_argument("Input is not a direct buffer");
-	assert(env->GetDirectBufferCapacity(buf) >= offset + size);
-	size_t n_bytes = llama_state_get_data(ctx, static_cast<uint8_t*>(dst),
-			size);
-	return n_bytes;
+		size_t size = llama_state_get_size(ctx);
+		void *dst = env->GetDirectBufferAddress(buf);
+		if (dst == NULL)
+			throw std::invalid_argument("Input is not a direct buffer");
+		assert(env->GetDirectBufferCapacity(buf) >= offset + size);
+
+		size_t n_bytes = llama_state_get_data(ctx,
+				static_cast<uint8_t*>(dst) + offset, size);
+
+		return n_bytes;
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doSetStateDataBytes(
@@ -64,46 +71,58 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doSetStateDataByt
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doSetStateData(
 		JNIEnv *env, jobject obj, jobject buf, jint offset, jint length) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
 
-	void *src = env->GetDirectBufferAddress(buf);
-	if (src == NULL)
-		throw std::invalid_argument("Input is not a direct buffer");
-	size_t n_bytes = llama_state_set_data(ctx,
-			static_cast<uint8_t*>(src) + offset, length);
+		void *src = env->GetDirectBufferAddress(buf);
+		if (src == NULL)
+			throw std::invalid_argument("Input is not a direct buffer");
+
+		size_t n_bytes = llama_state_set_data(ctx,
+				static_cast<uint8_t*>(src) + offset, length);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doSaveStateFile(
 		JNIEnv *env, jobject obj, jbyteArray path, jobject buf, jint offset,
 		jint length) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	std::string p = argeo::jni::to_string(env, path);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		std::string p = argeo::jni::to_string(env, path);
 
-	void *tokens_arr = env->GetDirectBufferAddress(buf);
-	if (tokens_arr == NULL)
-		throw std::invalid_argument("Input is not a direct buffer");
-	assert(env->GetDirectBufferCapacity(buf) //
-	>= (offset + length) * sizeof(llama_token));
+		void *tokens_arr = env->GetDirectBufferAddress(buf);
+		if (tokens_arr == NULL)
+			throw std::invalid_argument("Input is not a direct buffer");
+		assert(env->GetDirectBufferCapacity(buf) >= offset + length);
 
-	auto *tokens = static_cast<const llama_token*>(tokens_arr) + offset;
-	llama_state_save_file(ctx, p.c_str(), tokens, length);
+		auto *tokens = static_cast<const llama_token*>(tokens_arr) + offset;
+		llama_state_save_file(ctx, p.c_str(), tokens, length);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doLoadStateFile(
 		JNIEnv *env, jobject obj, jbyteArray path, jobject buf, jint offset) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	std::string p = argeo::jni::to_string(env, path);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		std::string p = argeo::jni::to_string(env, path);
 
-	void *tokens_arr = env->GetDirectBufferAddress(buf);
-	if (tokens_arr == NULL)
-		throw std::invalid_argument("Input is not a direct buffer");
+		void *tokens_arr = env->GetDirectBufferAddress(buf);
+		if (tokens_arr == NULL)
+			throw std::invalid_argument("Input is not a direct buffer");
 
-	size_t capacity = env->GetDirectBufferCapacity(buf) / sizeof(llama_token)
-			- offset;
-	auto *tokens = static_cast<llama_token*>(tokens_arr) + offset;
-	size_t n_token_count;
-	llama_state_load_file(ctx, p.c_str(), tokens, capacity, &n_token_count);
-	return n_token_count;
+		size_t capacity = env->GetDirectBufferCapacity(buf) - offset;
+		auto *tokens = static_cast<llama_token*>(tokens_arr) + offset;
+		size_t n_token_count = 0;
+		llama_state_load_file(ctx, p.c_str(), tokens, capacity, &n_token_count);
+		return n_token_count;
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 /*
@@ -194,38 +213,42 @@ static void get_context_params(JNIEnv *env, jobject params,
 
 JNIEXPORT jobject JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_newContextParams(
 		JNIEnv *env, jclass) {
-	llama_context_params ctx_params = llama_context_default_params();
-	jobject res = env->NewObject(
-			argeo::jni::find_jclass(env, JCLASS_CONTEXT_PARAMS), //
-			ContextParams__init, //
-			ctx_params.n_ctx, //
-			ctx_params.n_batch, //
-			ctx_params.n_ubatch, //
-			ctx_params.n_seq_max, //
-			ctx_params.n_threads, //
-			ctx_params.n_threads_batch, //
-			ctx_params.rope_scaling_type, //
-			ctx_params.pooling_type, //
-			ctx_params.attention_type, //
-			ctx_params.rope_freq_base, //
-			ctx_params.rope_freq_scale, //
-			ctx_params.yarn_ext_factor, //
-			ctx_params.yarn_attn_factor, //
-			ctx_params.yarn_beta_fast, //
-			ctx_params.yarn_beta_slow, //
-			ctx_params.yarn_orig_ctx, //
-			-1, //
-			ctx_params.type_k, //
-			ctx_params.type_v, //
-			ctx_params.embeddings, //
-			ctx_params.offload_kqv, //
-			false, //
-			ctx_params.no_perf, //
-			ctx_params.op_offload, //
-			ctx_params.swa_full, //
-			ctx_params.kv_unified //
-			);
-	return res;
+	try {
+		llama_context_params ctx_params = llama_context_default_params();
+		jobject res = env->NewObject(
+				argeo::jni::find_jclass(env, JCLASS_CONTEXT_PARAMS), //
+				ContextParams__init, //
+				ctx_params.n_ctx, //
+				ctx_params.n_batch, //
+				ctx_params.n_ubatch, //
+				ctx_params.n_seq_max, //
+				ctx_params.n_threads, //
+				ctx_params.n_threads_batch, //
+				ctx_params.rope_scaling_type, //
+				ctx_params.pooling_type, //
+				ctx_params.attention_type, //
+				ctx_params.rope_freq_base, //
+				ctx_params.rope_freq_scale, //
+				ctx_params.yarn_ext_factor, //
+				ctx_params.yarn_attn_factor, //
+				ctx_params.yarn_beta_fast, //
+				ctx_params.yarn_beta_slow, //
+				ctx_params.yarn_orig_ctx, //
+				-1, //
+				ctx_params.type_k, //
+				ctx_params.type_v, //
+				ctx_params.embeddings, //
+				ctx_params.offload_kqv, //
+				false, //
+				ctx_params.no_perf, //
+				ctx_params.op_offload, //
+				ctx_params.swa_full, //
+				ctx_params.kv_unified //
+				);
+		return res;
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
+	}
 }
 
 /*
@@ -240,9 +263,8 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doInit(
 		get_context_params(env, contextParams, &ctx_params);
 
 		llama_context *ctx = llama_init_from_model(model, ctx_params);
-		if (ctx == NULL) {
+		if (ctx == NULL)
 			throw std::runtime_error("Failed to create llama.cpp context");
-		}
 
 		// Thread pool
 		auto *reg = ggml_backend_dev_backend_reg(
@@ -255,25 +277,9 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doInit(
 						reg, "ggml_threadpool_free");
 
 		unsigned int n_threads_os = std::thread::hardware_concurrency();
-//		struct ggml_threadpool_params tpp_batch;
-//	    ggml_threadpool_params_init(&tpp_batch, n_threads);
 		struct ggml_threadpool_params tpp;
 		ggml_threadpool_params_init(&tpp, n_threads_os);
 
-		//set_process_priority(params.cpuparams.priority);
-
-//		struct ggml_threadpool *threadpool_batch = NULL;
-//		if (!ggml_threadpool_params_match(&tpp, &tpp_batch)) {
-//			threadpool_batch = ggml_threadpool_new_fn(&tpp_batch);
-//			if (!threadpool_batch) {
-//				// FIXME throw exception
-//			}
-//
-//			// Start the non-batch threadpool in the paused state
-//			tpp.paused = true;
-//		}
-
-//		struct ggml_threadpool *threadpool = ggml_threadpool_new_fn(&tpp);
 		if (!threadpool) {
 			threadpool = ggml_threadpool_new_fn(&tpp);
 			if (!threadpool) {
