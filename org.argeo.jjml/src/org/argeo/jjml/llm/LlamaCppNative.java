@@ -46,7 +46,7 @@ public class LlamaCppNative {
 	private final static String JJML_GGML_LIBRARY_NAME = "Java_org_argeo_jjml_ggml";
 	private final static String JJML_LAMA_LIBRARY_NAME = "Java_org_argeo_jjml_llm";
 
-	private static volatile boolean librariesLoaded = false;
+	private static boolean librariesLoaded = false;
 
 	private static Path ggmlLibraryPath;
 	private static Path llamaLibraryPath;
@@ -57,13 +57,13 @@ public class LlamaCppNative {
 	 * STATIC UTILITIES
 	 */
 
-	public static synchronized void ensureLibrariesLoaded() {
+	public synchronized static void ensureLibrariesLoaded() {
 		if (librariesLoaded)
 			return;
 		loadLibraries();
 	}
 
-	static void loadLibraries() {
+	synchronized static void loadLibraries() {
 		checkLibrariesNotLoaded();
 
 		// Initialization fails if explicitly found libraries are not found, since it
@@ -125,17 +125,17 @@ public class LlamaCppNative {
 		librariesLoaded = true;
 	}
 
-	public static void setJjmlLlamaLibraryPath(Path jjmlLlamaLibraryPath) {
+	public synchronized static void setJjmlLlamaLibraryPath(Path jjmlLlamaLibraryPath) {
 		checkLibrariesNotLoaded();
 		LlamaCppNative.jjmlLlmLibraryPath = jjmlLlamaLibraryPath;
 	}
 
-	public static void setLlamaLibraryPath(Path llamaLibraryPath) {
+	public synchronized static void setLlamaLibraryPath(Path llamaLibraryPath) {
 		checkLibrariesNotLoaded();
 		LlamaCppNative.llamaLibraryPath = llamaLibraryPath;
 	}
 
-	public static void setGgmlLibraryPath(Path ggmlLibraryPath) {
+	public synchronized static void setGgmlLibraryPath(Path ggmlLibraryPath) {
 		checkLibrariesNotLoaded();
 		LlamaCppNative.ggmlLibraryPath = ggmlLibraryPath;
 	}
