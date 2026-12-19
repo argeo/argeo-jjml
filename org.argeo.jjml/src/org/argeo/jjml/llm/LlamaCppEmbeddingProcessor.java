@@ -3,6 +3,7 @@ package org.argeo.jjml.llm;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import org.argeo.jjml.llm.params.PoolingType;
 
@@ -27,16 +28,21 @@ public class LlamaCppEmbeddingProcessor {
 	}
 
 	public float[][] processEmbeddings(IntBuffer[] inputs) {
+		Objects.requireNonNull(inputs, "inputs");
+
 		// logic taken from llama.cpp's examples/embedding
 		PoolingType poolingType = context.getPoolingType();
 		int n_embd_count = 0;
 		if (PoolingType.LLAMA_POOLING_TYPE_NONE.equals(poolingType)) {
 			for (IntBuffer tokenList : inputs) {
+				Objects.requireNonNull(tokenList, "input buffer");
 				n_embd_count += tokenList.remaining();
 			}
 		} else {
 			n_embd_count = inputs.length;
 		}
+		if (n_embd_count == 0)
+			return new float[0][];
 
 		int n_embd = context.getModel().getEmbeddingSize();
 
@@ -45,8 +51,16 @@ public class LlamaCppEmbeddingProcessor {
 
 		int[][] tokens = new int[inputs.length][];
 		for (int i = 0; i < inputs.length; i++) {
-			// FIXME check buffer type
-			tokens[i] = inputs[i].array();
+			IntBuffer input = Objects.requireNonNull(inputs[i], "input buffer");
+			int remaining = input.remaining();
+			if (input.hasArray() && input.arrayOffset() == 0 && input.position() == 0
+					&& remaining == input.array().length) {
+				tokens[i] = input.array();
+			} else {
+				int[] arr = new int[remaining];
+				input.get(input.position(), arr);
+				tokens[i] = arr;
+			}
 		}
 		doProcessEmbeddings(context.getAsLong(), tokens, emb);
 
