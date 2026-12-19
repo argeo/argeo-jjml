@@ -314,7 +314,7 @@ jmod-ggml-llm-libs: a2-prepare-output
 	
 ifeq ($(TARGET_OS),linux)
 	$(COPY) $(TARGET_NATIVE_OUTPUT_GGML)/$(shlib_prefix)llama$(shlib_suffix).1 $(JMODS_BASE)/$(JMOD_GGML_LLM)/lib
-	$(COPY) $(TARGET_NATIVE_OUTPUT_GGML)/$(shlib_prefix)mtmd$(shlib_suffix).1$(JMODS_BASE)/$(JMOD_GGML_LLM)/lib
+	$(COPY) $(TARGET_NATIVE_OUTPUT_GGML)/$(shlib_prefix)mtmd$(shlib_suffix).1 $(JMODS_BASE)/$(JMOD_GGML_LLM)/lib
 endif
 ifeq ($(TARGET_OS),macos)
 	$(COPY) $(TARGET_NATIVE_OUTPUT_GGML)/$(shlib_prefix)llama.1$(shlib_suffix) $(JMODS_BASE)/$(JMOD_GGML_LLM)/lib
