@@ -33,7 +33,7 @@ The native layer is split into four JNI shared libraries matching the Java packa
 - `Java_org_argeo_jjml_mtmd`
 - `Java_org_argeo_jjml_whisper`
 
-Library loading follows explicit dependency chains (`GgmlNative` → `LlamaCppNative` → `MtmdNative`, and `GgmlNative` → `WhisperNative`), each synchronized and idempotent. When built with dynamic GGML backends (`GGML_BACKEND_DL=ON`), `GgmlNative` automatically loads available backends from standard system paths (such as Debian's `/usr/lib/<arch>-linux-gnu/ggml/backends0`), `java.library.path`, and `LD_LIBRARY_PATH`.
+Library loading follows explicit dependency chains (`GgmlNative` → `LlamaCppNative` → `MtmdNative`, and `GgmlNative` → `WhisperNative`), each synchronized and idempotent. When built with dynamic GGML backends (`GGML_BACKEND_DL=ON`), `GgmlNative` automatically loads available backends from `java.library.path`, `LD_LIBRARY_PATH`, or `ggml`'s built-in backend search paths (`GGML_BACKEND_DIR`, such as Debian's `/usr/lib/<arch>-linux-gnu/ggml/backends1`).
 
 ## Threading and concurrency
 

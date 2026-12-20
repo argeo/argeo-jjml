@@ -38,6 +38,11 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_ggml_GgmlBackend_doLoadAllBackends(
 		JNIEnv *env, jclass, jbyteArray basePath) {
 #ifdef GGML_BACKEND_DL
 	try {
+		if (basePath == nullptr) {
+			ggml_backend_load_all();
+			return;
+		}
+
 		std::string search_path = argeo::jni::to_string(env, basePath);
 		ggml_backend_load_all_from_path(search_path.c_str());
 	} catch (...) {
