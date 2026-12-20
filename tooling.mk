@@ -149,7 +149,7 @@ clean: cmake-clean
 
 # Remove locally built libraries
 clean-local: clean
-	$(RM) -r $(A2_OUTPUT)/org.argeo.jjml
+	$(RM) -r $(A2_OUTPUT)/lib/org.argeo.jjml
 	$(RM) -r $(BUILD_BASE)
 	$(RM) -r $(TARGET_NATIVE_OUTPUT_GGML)
 	@$(RM) -v $(TARGET_NATIVE_OUTPUT)/$(shlib_prefix)ggml*$(shlib_suffix)
