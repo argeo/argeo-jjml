@@ -1,0 +1,52 @@
+name: Run JJML smoke test
+description: Restore or cache the smoke-test GGUF model and run JjmlSmokeTests.java
+
+inputs:
+  java:
+    description: Path to the java executable
+    default: java
+  library-path:
+    description: Optional java.library.path (omit when testing a packaged JJML JDK)
+    default: ''
+  module-path:
+    description: Optional --module-path (omit when testing a packaged JJML JDK)
+    default: ''
+  add-modules:
+    description: Optional --add-modules used when module-path is set
+    default: org.argeo.jjml
+  test-file:
+    description: Path to JjmlSmokeTests.java
+    default: sdk/java/examples/JjmlSmokeTests.java
+
+runs:
+  using: composite
+  steps:
+    - name: Cache smoke test model
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
+        key: jjml-smoke-model-qwen3.5-0.8b-Q4_0-v1
+
+    - name: Run JjmlSmokeTests
+      shell: bash
+      env:
+        SMOKE_JAVA: ${{ inputs.java }}
+        SMOKE_LIB_PATH: ${{ inputs.library-path }}
+        SMOKE_MOD_PATH: ${{ inputs.module-path }}
+        SMOKE_ADD_MODS: ${{ inputs.add-modules }}
+        SMOKE_TEST_FILE: ${{ inputs.test-file }}
+        SMOKE_TMPDIR: ${{ runner.temp }}
+      run: |
+        set -euo pipefail
+        args=(-ea -Xcheck:jni "-Djava.io.tmpdir=${SMOKE_TMPDIR}")
+        if [ -n "${SMOKE_LIB_PATH}" ]; then
+          args+=("-Djava.library.path=${SMOKE_LIB_PATH}")
+        fi
+        if [ -n "${SMOKE_MOD_PATH}" ]; then
+          args+=(--module-path "${SMOKE_MOD_PATH}")
+          if [ -n "${SMOKE_ADD_MODS}" ]; then
+            args+=(--add-modules "${SMOKE_ADD_MODS}")
+          fi
+        fi
+        args+=("${SMOKE_TEST_FILE}")
+        "${SMOKE_JAVA}" "${args[@]}"

@@ -1,0 +1,54 @@
+name: Run JJML LLM tests
+description: Restore or download the Qwen3.5-0.8B GGUF model and run tests.llm.AllLlmTests
+
+inputs:
+  java:
+    description: Path to the java executable
+    default: java
+  library-path:
+    description: Native library path for java.library.path (and LD_LIBRARY_PATH / DYLD_LIBRARY_PATH on Unix)
+    required: true
+  module-path:
+    description: Module path containing org.argeo.jjml and argeo.jjml.sdk
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Cache Qwen3.5-0.8B model
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
+        key: jjml-smoke-model-qwen3.5-0.8b-Q4_0-v1
+
+    - name: Download Qwen3.5-0.8B model if missing
+      shell: bash
+      env:
+        MODEL_FILE: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
+      run: |
+        set -euo pipefail
+        if [ ! -f "${MODEL_FILE}" ]; then
+          curl -fSL -o "${MODEL_FILE}" \
+            https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf
+        fi
+
+    - name: Run AllLlmTests
+      shell: bash
+      working-directory: sdk
+      env:
+        TEST_JAVA: ${{ inputs.java }}
+        TEST_LIB_PATH: ${{ inputs.library-path }}
+        TEST_MOD_PATH: ${{ inputs.module-path }}
+        MODEL_FILE: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
+      run: |
+        set -euo pipefail
+        case "$(uname -s)" in
+          Linux)  export LD_LIBRARY_PATH="${TEST_LIB_PATH}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" ;;
+          Darwin) export DYLD_LIBRARY_PATH="${TEST_LIB_PATH}${DYLD_LIBRARY_PATH:+:${DYLD_LIBRARY_PATH}}" ;;
+        esac
+        "${TEST_JAVA}" -ea -Xcheck:jni \
+          -Djava.util.logging.config.file=logging-tests.properties \
+          "-Djava.library.path=${TEST_LIB_PATH}" \
+          --module-path "${TEST_MOD_PATH}" \
+          --module argeo.jjml.sdk/tests.llm.AllLlmTests \
+          "${MODEL_FILE}"

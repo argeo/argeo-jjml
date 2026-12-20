@@ -1,0 +1,54 @@
+name: Run JJML Whisper tests
+description: Restore or download the whisper.cpp ggml-base.bin model and run tests.whisper.AllWhisperTests
+
+inputs:
+  java:
+    description: Path to the java executable
+    default: java
+  library-path:
+    description: Native library path for java.library.path (and LD_LIBRARY_PATH / DYLD_LIBRARY_PATH on Unix)
+    required: true
+  module-path:
+    description: Module path containing org.argeo.jjml, org.argeo.jjml.multimedia, and argeo.jjml.sdk
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Cache Whisper ggml-base.bin model
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/ggml-base.bin
+        key: jjml-whisper-model-ggml-base-v1
+
+    - name: Download Whisper ggml-base.bin model if missing
+      shell: bash
+      env:
+        MODEL_FILE: ${{ runner.temp }}/ggml-base.bin
+      run: |
+        set -euo pipefail
+        if [ ! -f "${MODEL_FILE}" ]; then
+          curl -fSL -o "${MODEL_FILE}" \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin
+        fi
+
+    - name: Run AllWhisperTests
+      shell: bash
+      working-directory: sdk
+      env:
+        TEST_JAVA: ${{ inputs.java }}
+        TEST_LIB_PATH: ${{ inputs.library-path }}
+        TEST_MOD_PATH: ${{ inputs.module-path }}
+        MODEL_FILE: ${{ runner.temp }}/ggml-base.bin
+      run: |
+        set -euo pipefail
+        case "$(uname -s)" in
+          Linux)  export LD_LIBRARY_PATH="${TEST_LIB_PATH}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" ;;
+          Darwin) export DYLD_LIBRARY_PATH="${TEST_LIB_PATH}${DYLD_LIBRARY_PATH:+:${DYLD_LIBRARY_PATH}}" ;;
+        esac
+        "${TEST_JAVA}" -ea -Xcheck:jni \
+          -Djava.util.logging.config.file=logging-tests.properties \
+          "-Djava.library.path=${TEST_LIB_PATH}" \
+          --module-path "${TEST_MOD_PATH}" \
+          --module argeo.jjml.sdk/tests.whisper.AllWhisperTests \
+          "${MODEL_FILE}"

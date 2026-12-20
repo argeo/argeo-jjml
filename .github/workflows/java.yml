@@ -1,6 +1,6 @@
 name: All Java versions
-# Used to test all supported Java versions
-# and to test the "latest" versions of the third parties.
+# Used to test all supported Java versions (including Javadoc)
+# and the "frozen" versions of the third parties
 # on the oldest possible Linux platform.
 
 on:
@@ -28,7 +28,7 @@ jobs:
         build_type: [Release]
         c_compiler: [gcc]
         cpp_compiler: [g++]
-        java: ['17', '21', '25' ]
+        java: ['17', '21', '25']
 
     steps:
     - uses: actions/checkout@v4
@@ -38,8 +38,8 @@ jobs:
         fetch-depth: '0'
         fetch-tags: 'true'
 
-    - name: Use latest third-parties
-      run: make -f tooling.mk tp-checkout-latest
+    - name: Use frozen third-parties
+      run: make -f tooling.mk tp-checkout-frozen
 
     - uses: actions/setup-java@v5
       name: Setup Java
@@ -75,17 +75,32 @@ jobs:
     - name: Build
       run: cmake --build build/argeo-jjml --config ${{ matrix.build_type }} -j $(nproc)
 
-    - name: Cache smoke test model
-      uses: actions/cache@v5
-      with:
-        path: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
-        key: jjml-smoke-model-qwen3.5-0.8b-Q4_0-v1
+    - name: Javadoc
+      run: make -f tooling.mk doc-api
 
-    - name: Test
-      run: >
-        java -ea
-        -Djava.io.tmpdir=${{ runner.temp }}
-        -Djava.library.path=${{ github.workspace }}/build/argeo-jjml
-        --module-path ${{ github.workspace }}/build/argeo-jjml
-        --add-modules org.argeo.jjml
-        sdk/java/examples/JjmlSmokeTests.java
+    - name: CTest
+      run: ctest --test-dir build/argeo-jjml --output-on-failure
+
+    - name: Smoke test
+      uses: ./.github/actions/smoke-test
+      with:
+        library-path: ${{ github.workspace }}/build/argeo-jjml
+        module-path: ${{ github.workspace }}/build/argeo-jjml
+
+    - name: LLM tests
+      uses: ./.github/actions/llm-tests
+      with:
+        library-path: ${{ github.workspace }}/build/argeo-jjml
+        module-path: ${{ github.workspace }}/build/argeo-jjml
+
+    - name: MTMD tests
+      uses: ./.github/actions/mtmd-tests
+      with:
+        library-path: ${{ github.workspace }}/build/argeo-jjml
+        module-path: ${{ github.workspace }}/build/argeo-jjml
+
+    - name: Whisper tests
+      uses: ./.github/actions/whisper-tests
+      with:
+        library-path: ${{ github.workspace }}/build/argeo-jjml
+        module-path: ${{ github.workspace }}/build/argeo-jjml

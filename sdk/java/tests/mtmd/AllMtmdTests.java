@@ -6,6 +6,7 @@ import static org.argeo.jjml.llm.LlamaCppModel.defaultModelParams;
 
 import java.lang.System.Logger;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 
@@ -36,7 +37,8 @@ public class AllMtmdTests {
 
 			String modelHint = args.isEmpty() ? DEFAULT_MODEL_HINT : args.get(0);
 
-			Path mmprojPath = new HfModelCache().getLocalMmprojFile(modelHint);
+			Path mmprojPath = args.size() > 1 ? Paths.get(args.get(1))
+					: new HfModelCache().getLocalMmprojFile(modelHint);
 			ModelParams modelParams = defaultModelParams();
 			try (LlamaCppModel model = AbstractLlmTests.createModel(modelParams, modelHint)) {
 

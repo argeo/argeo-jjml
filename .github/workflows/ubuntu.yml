@@ -77,20 +77,29 @@ jobs:
     - name: Build
       run: cmake --build build/argeo-jjml -j $(nproc)
 
-    - name: Cache smoke test model
-      if: ${{ !(matrix.os == 'ubuntu-26.04-arm' && matrix.cpu_all_variants == 'ON') }}
-      uses: actions/cache@v5
-      with:
-        path: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
-        key: jjml-smoke-model-qwen3.5-0.8b-Q4_0-v1
+    - name: CTest
+      run: ctest --test-dir build/argeo-jjml --output-on-failure
 
-    - name: Test
-      # Temporarily skipped for arm64 with cpu_all_variants=ON due to runner deployment issues
-      if: ${{ !(matrix.os == 'ubuntu-26.04-arm' && matrix.cpu_all_variants == 'ON') }}
-      run: >
-        java -ea
-        -Djava.io.tmpdir=${{ runner.temp }}
-        -Djava.library.path=${{ github.workspace }}/build/argeo-jjml
-        --module-path ${{ github.workspace }}/build/argeo-jjml
-        --add-modules org.argeo.jjml
-        sdk/java/examples/JjmlSmokeTests.java
+    - name: Smoke test
+      uses: ./.github/actions/smoke-test
+      with:
+        library-path: ${{ github.workspace }}/build/argeo-jjml
+        module-path: ${{ github.workspace }}/build/argeo-jjml
+
+    - name: LLM tests
+      uses: ./.github/actions/llm-tests
+      with:
+        library-path: ${{ github.workspace }}/build/argeo-jjml
+        module-path: ${{ github.workspace }}/build/argeo-jjml
+
+    - name: MTMD tests
+      uses: ./.github/actions/mtmd-tests
+      with:
+        library-path: ${{ github.workspace }}/build/argeo-jjml
+        module-path: ${{ github.workspace }}/build/argeo-jjml
+
+    - name: Whisper tests
+      uses: ./.github/actions/whisper-tests
+      with:
+        library-path: ${{ github.workspace }}/build/argeo-jjml
+        module-path: ${{ github.workspace }}/build/argeo-jjml
