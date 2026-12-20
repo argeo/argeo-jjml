@@ -172,8 +172,9 @@ check: cmake-check
 doc-api:
 	$(JAVA_HOME)/bin/javadoc -Xdoclint:none \
 	 -d doc/reference/api \
-	 -sourcepath org.argeo.jjml/src \
-	 -subpackages org
+	 --module-source-path org.argeo.jjml=org.argeo.jjml/src \
+	 --module-source-path org.argeo.jjml.multimedia=org.argeo.jjml.multimedia/src \
+	 --module org.argeo.jjml,org.argeo.jjml.multimedia
 
 #
 # BUILD ENVIRONMENT

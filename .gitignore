@@ -1,5 +1,5 @@
-# clean with:
-# git clean -dxf
+# Javadoc
+/doc/reference/api
 
 /output/
 /build/
