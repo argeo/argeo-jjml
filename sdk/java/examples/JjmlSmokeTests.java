@@ -33,6 +33,8 @@ import org.argeo.jjml.llm.params.ModelParams;
  * given deployment and/or model are working. Java assertions must be enabled.
  */
 class JjmlSmokeTests {
+	private final static String DEFAULT_MODEL_URL = "https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf";
+
 	private static boolean allPassed = true;
 
 	public static void main(String[] args) {
@@ -46,9 +48,8 @@ class JjmlSmokeTests {
 				if (Files.exists(downloadedModel)) {
 					System.out.println("No model was specified, using " + downloadedModel);
 				} else {
-					String url = "https://huggingface.co/ibm-granite/granite-4.0-350m-GGUF/resolve/main/granite-4.0-350m-Q4_0.gguf";
-					System.out.println("No model was specified, downloading a tiny model from " + url + " ...");
-					try (InputStream in = URI.create(url).toURL().openStream()) {
+					System.out.println("No model was specified, downloading a tiny model from " + DEFAULT_MODEL_URL + " ...");
+					try (InputStream in = URI.create(DEFAULT_MODEL_URL).toURL().openStream()) {
 						Files.copy(in, downloadedModel, StandardCopyOption.REPLACE_EXISTING);
 					}
 				}
@@ -90,8 +91,12 @@ class JjmlSmokeTests {
 				String answer = answerSW.toString();
 				System.out.println(answer);
 
-				String sanitized = answer.strip().replaceAll("[^a-zA-Z]", "");
-				if (!"paris".equals(sanitized.toLowerCase()))
+				String withoutThinking = answer //
+						.replaceAll("(?is)<think>.*?</think>", "") //
+						.replaceAll("(?is)<thought>.*?</thought>", "") //
+						.replaceAll("(?is)\\[THINK\\].*?\\[/THINK\\]", "");
+				String sanitized = withoutThinking.strip().replaceAll("[^a-zA-Z]", "");
+				if (!sanitized.toLowerCase().contains("paris"))
 					allPassed = false;
 			}
 		} catch (Exception | AssertionError e) {

@@ -11,6 +11,10 @@ on:
   pull_request:
     branches: [ "testing", "unstable" ]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
 jobs:
   build:
     name: Java ${{ matrix.java }} (${{ matrix.os }})
@@ -43,16 +47,25 @@ jobs:
         distribution: 'temurin'
         java-version: ${{ matrix.java }}
 
+    - name: Setup ccache
+      uses: hendrikmuhs/ccache-action@v1.2
+      with:
+        key: ccache-${{ matrix.os }}-${{ matrix.c_compiler }}-${{ matrix.build_type }}-java${{ matrix.java }}
+        restore-keys: |
+          ccache-${{ matrix.os }}-${{ matrix.c_compiler }}-${{ matrix.build_type }}-
+        max-size: 300M
+
     - name: Configure CMake
       run: >
         cmake -B build/argeo-jjml
         -DJAVA_HOME=$JAVA_HOME
         -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
+        -DGGML_CCACHE=ON
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DJJML_FORCE_BUILD_TP=ON
-        -DLLAMA_BUILD_COMMON=ON
-        -DLLAMA_BUILD_TOOLS=ON
+        -DLLAMA_BUILD_COMMON=OFF
+        -DLLAMA_BUILD_TOOLS=OFF
         -DLLAMA_BUILD_SERVER=OFF
         -DLLAMA_BUILD_EXAMPLES=OFF
         -DLLAMA_BUILD_TESTS=OFF
@@ -62,9 +75,16 @@ jobs:
     - name: Build
       run: cmake --build build/argeo-jjml --config ${{ matrix.build_type }} -j $(nproc)
 
+    - name: Cache smoke test model
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
+        key: jjml-smoke-model-qwen3.5-0.8b-Q4_0-v1
+
     - name: Test
       run: >
         java -ea
+        -Djava.io.tmpdir=${{ runner.temp }}
         -Djava.library.path=${{ github.workspace }}/build/argeo-jjml
         --module-path ${{ github.workspace }}/build/argeo-jjml
         --add-modules org.argeo.jjml

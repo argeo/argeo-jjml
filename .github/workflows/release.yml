@@ -12,7 +12,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref_name }}-${{ github.event_name }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
 
@@ -46,10 +46,23 @@ jobs:
         distribution: 'semeru'
         java-version: 25
 
+    - name: Setup MSVC environment
+      uses: ilammy/msvc-dev-cmd@v1
+
+    - name: Setup ccache
+      uses: hendrikmuhs/ccache-action@v1.2
+      with:
+        key: ccache-windows-x86_64
+        max-size: 500M
+
     - name: Configure CMake
       run: >
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
-        -DJAVA_HOME=%JAVA_HOME%
+        -G Ninja
+        -DCMAKE_BUILD_TYPE=Release
+        -DGGML_CCACHE=ON
+        -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+        -DJAVA_HOME=$env:JAVA_HOME
         -DCMAKE_SKIP_BUILD_RPATH=ON
         -DJJML_FORCE_BUILD_TP=ON
         -DA2_INSTALL_MODE=a2
@@ -62,13 +75,18 @@ jobs:
         -S ${{ github.workspace }}
 
     - name: Build
-      env:
-        CURL_PATH: ${{ steps.get_libcurl.outputs.curl_path }}
-      run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --config Release -j $(nproc)
+      run: cmake --build ${{ steps.strings.outputs.build-output-dir }} -j $(nproc)
+
+    - name: Cache smoke test model
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
+        key: jjml-smoke-model-qwen3.5-0.8b-Q4_0-v1
 
     - name: Test
       run: >
         java -ea
+        "-Djava.io.tmpdir=${{ runner.temp }}"
         "-Djava.library.path=${{ github.workspace }}\a2\lib\x86_64-windows-std\org.argeo.jjml;${{ github.workspace }}\a2\lib\x86_64-windows-std\org.argeo.tp.ggml"
         "--module-path=${{ github.workspace }}\a2\lib\org.argeo.jjml"
         --add-modules org.argeo.jjml
@@ -86,6 +104,7 @@ jobs:
       shell: cmd
       run: >
         "${{ github.workspace }}\argeo-jjml\jdk-jjml-25-openj9-x86_64-windows-std\bin\java" -ea
+        "-Djava.io.tmpdir=${{ runner.temp }}"
         "${{ github.workspace }}\argeo-jjml\jdk-jjml-25-openj9-x86_64-windows-std\man\examples\JjmlSmokeTests.java"
 
     - name: Release
@@ -113,9 +132,12 @@ jobs:
         fetch-depth: '0'
         fetch-tags: 'true'
 
-    - name: GNU Make installation
+    - name: Install build dependencies
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
       run: |
-        brew install make
+        brew install make ccache
 
     - name: Use Debian third-parties versions
       run: gmake -f tooling.mk tp-checkout-debian
@@ -137,10 +159,17 @@ jobs:
         distribution: 'semeru'
         java-version: 25
 
+    - name: Setup ccache
+      uses: hendrikmuhs/ccache-action@v1.2
+      with:
+        key: ccache-macos-aarch64
+        max-size: 300M
+
     - name: Configure CMake
       run: >
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
         -DJAVA_HOME=$JAVA_HOME
+        -DGGML_CCACHE=ON
         -DJJML_FORCE_BUILD_TP=ON
         -DA2_INSTALL_MODE=a2
         -DCMAKE_SKIP_BUILD_RPATH=ON
@@ -177,9 +206,16 @@ jobs:
       run: |
         gmake -f tooling.mk install-pkg-jdk-jjml
 
+    - name: Cache smoke test model
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
+        key: jjml-smoke-model-qwen3.5-0.8b-Q4_0-v1
+
     - name: Test JJML JDK
       run: >
         /Library/Java/JavaVirtualMachines/jdk-jjml-25-openj9/Contents/Home/bin/java -ea
+        -Djava.io.tmpdir=${{ runner.temp }}
         /Library/Java/JavaVirtualMachines/jdk-jjml-25-openj9/Contents/Home/man/examples/JjmlSmokeTests.java
 
     - name: Release
@@ -206,9 +242,12 @@ jobs:
         fetch-depth: '0'
         fetch-tags: 'true'
 
-    - name: GNU Make installation
+    - name: Install build dependencies
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: 1
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
       run: |
-        brew install make
+        brew install make ccache
 
     - name: Use Debian third-parties versions
       run: gmake -f tooling.mk tp-checkout-debian
@@ -230,10 +269,17 @@ jobs:
         distribution: 'semeru'
         java-version: 25
 
+    - name: Setup ccache
+      uses: hendrikmuhs/ccache-action@v1.2
+      with:
+        key: ccache-macos-x86_64
+        max-size: 300M
+
     - name: Configure CMake
       run: >
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
         -DJAVA_HOME=$JAVA_HOME
+        -DGGML_CCACHE=ON
         -DJJML_FORCE_BUILD_TP=ON
         -DA2_INSTALL_MODE=a2
         -DCMAKE_SKIP_BUILD_RPATH=ON
@@ -269,9 +315,16 @@ jobs:
       run: |
         gmake -f tooling.mk install-pkg-jdk-jjml
 
+    - name: Cache smoke test model
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/jjml-smoke-tests-model.gguf
+        key: jjml-smoke-model-qwen3.5-0.8b-Q4_0-v1
+
     - name: Test JJML JDK
       run: >
         /Library/Java/JavaVirtualMachines/jdk-jjml-25-openj9/Contents/Home/bin/java -ea
+        -Djava.io.tmpdir=${{ runner.temp }}
         /Library/Java/JavaVirtualMachines/jdk-jjml-25-openj9/Contents/Home/man/examples/JjmlSmokeTests.java
 
     - name: Release
