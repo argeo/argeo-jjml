@@ -48,7 +48,7 @@ jobs:
       id: depends
       run: |
        sudo apt-get update
-       sudo apt-get install -y openjdk-21-jdk-headless glslc libvulkan-dev spirv-headers ccache
+       sudo apt-get install -y openjdk-25-jdk ccache
 
     - name: Setup ccache
       uses: hendrikmuhs/ccache-action@v1.2
@@ -59,7 +59,7 @@ jobs:
     - name: Configure CMake
       run: >
         cmake -B build/argeo-jjml
-        -DJAVA_HOME=/usr/lib/jvm/default-java
+        -DJAVA_HOME=/usr/lib/jvm/java-25-openjdk-$(dpkg --print-architecture)
         -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DGGML_CCACHE=ON
@@ -73,7 +73,7 @@ jobs:
         -DLLAMA_BUILD_TESTS=OFF
         -DGGML_BACKEND_DL=${{ matrix.cpu_all_variants }}
         -DGGML_CPU_ALL_VARIANTS=${{ matrix.cpu_all_variants }}
-        -DGGML_VULKAN=ON
+        -DGGML_VULKAN=OFF
         -S ${{ github.workspace }}
 
     - name: Build
