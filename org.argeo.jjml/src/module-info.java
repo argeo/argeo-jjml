@@ -1,3 +1,8 @@
+/**
+ * Core low-level Java bindings for the ggml ecosystem (ggml, llama.cpp
+ * including mtmd, and whisper.cpp), with no dependencies outside
+ * {@code java.base}.
+ */
 module org.argeo.jjml {
 	exports org.argeo.jjml.llm.instruct;
 	exports org.argeo.jjml.ggml;
