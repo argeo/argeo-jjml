@@ -6,7 +6,11 @@ if(GGML_BACKEND_DL)
 	set(BUILD_SHARED_LIBS ON CACHE BOOL "Build shared libraries" FORCE)
 endif()
 
-set(TARGET_NATIVE_OUTPUT_GGML ${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/org.argeo.tp.ggml)
+if(${A2_INSTALL_MODE} STREQUAL "a2")
+	set(TARGET_NATIVE_OUTPUT_GGML ${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/org.argeo.tp.ggml)
+else()
+	set(TARGET_NATIVE_OUTPUT_GGML ${CMAKE_BINARY_DIR})
+endif()
 
 # All CPU variants backends take the default output directory
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>)

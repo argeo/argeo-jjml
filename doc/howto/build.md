@@ -38,36 +38,33 @@ Available version profiles in `tooling.mk` are `tp-checkout-oldest`, `tp-checkou
 ### 4. Configure and build
 
 ```sh
-cmake -B ../output/argeo-jjml -DJAVA_HOME=/usr/lib/jvm/default-java
-cmake --build ../output/argeo-jjml -j $(nproc)
+cmake -B build -DJAVA_HOME=/usr/lib/jvm/default-java
+cmake --build build -j $(nproc)
 ```
 
-Built artifacts are placed under `<CMake build dir>/../a2` (i.e. `../output/a2`):
-- Java modules (JARs): `../output/a2/lib/org.argeo.jjml/`
-- JNI shared libraries: `../output/a2/lib/$(uname -m)-linux-gnu/org.argeo.jjml/`
-- Locally built third-party libraries (if built): `../output/a2/lib/$(uname -m)-linux-gnu/org.argeo.tp.ggml/`
+In the default install mode (`A2_INSTALL_MODE=default`), all built artifacts (Java module JARs, JNI shared libraries, and any locally built third-party libraries) are placed directly inside the `build/` directory.
 
 ### 5. Run tests
 
 Run the offline CTest suite (no models or network required):
 
 ```sh
-ctest --test-dir ../output/argeo-jjml --output-on-failure
+ctest --test-dir build --output-on-failure
 ```
 
-Or run the smoke test against a local build (if only system libraries were used, omit the `org.argeo.tp.ggml` path and `LD_LIBRARY_PATH`):
+Or run the smoke test against the local build:
 
 ```sh
-LD_LIBRARY_PATH=../output/a2/lib/$(uname -m)-linux-gnu/org.argeo.tp.ggml \
 java -ea \
-  -Djava.library.path=../output/a2/lib/$(uname -m)-linux-gnu/org.argeo.jjml:../output/a2/lib/$(uname -m)-linux-gnu/org.argeo.tp.ggml \
-  --module-path ../output/a2/lib/org.argeo.jjml \
+  -Djava.library.path=build \
+  --module-path build \
   --add-modules org.argeo.jjml \
   sdk/java/examples/JjmlSmokeTests.java
 ```
 
 ## CMake options
 
+- `-DA2_INSTALL_MODE=default|a2`: Controls build output and install layout. `default` (Debian packaging / standalone builds) keeps all outputs inside the build directory and installs to standard FHS paths (`share/java`, `lib/<arch>/jni`); `a2` (used by `tooling.mk`) stages outputs under `../output/a2/` and generates `sdk.mk`.
 - `-DJJML_FORCE_BUILD_TP=ON`: Force building `ggml`, `llama.cpp`, and `whisper.cpp` from `native/tp/` even when system libraries are installed.
 - `-DJJML_DO_NOT_BUILD_TP=ON`: Fail configuration unless all third-party libraries are found on the system (never fall back to building `native/tp/`).
 - `-DJJML_FORCE_BUILD_LLAMA_GGML=ON`: When building locally, use the `ggml` tree bundled inside `native/tp/llama.cpp` instead of the standalone `native/tp/ggml` checkout.
@@ -89,18 +86,18 @@ $env:JAVA_HOME = "C:/Program Files/Microsoft/jdk-21.0.8.9-hotspot"
 # CMake from Visual Studio 2022 Build Tools
 $env:CMAKE_HOME = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake"
 
-& "$env:CMAKE_HOME\bin\cmake.exe" -B ../output/argeo-jjml -DJAVA_HOME=$env:JAVA_HOME -DJJML_FORCE_BUILD_TP=ON
-& "$env:CMAKE_HOME\bin\cmake.exe" --build ../output/argeo-jjml --config Release
+& "$env:CMAKE_HOME\bin\cmake.exe" -B build -DJAVA_HOME=$env:JAVA_HOME -DJJML_FORCE_BUILD_TP=ON
+& "$env:CMAKE_HOME\bin\cmake.exe" --build build --config Release
 ```
 
 Run the smoke test:
 
 ```powershell
-$env:Path = "../output/a2/lib/x86_64-windows-std/org.argeo.tp.ggml;$env:Path"
+$env:Path = "build;$env:Path"
 & "$env:JAVA_HOME/bin/java" -ea `
-  --module-path ../output/a2/lib/org.argeo.jjml `
+  --module-path build `
   --add-modules org.argeo.jjml `
-  "-Djava.library.path=../output/a2/lib/x86_64-windows-std/org.argeo.jjml;../output/a2/lib/x86_64-windows-std/org.argeo.tp.ggml" `
+  "-Djava.library.path=build" `
   sdk/java/examples/JjmlSmokeTests.java
 ```
 
@@ -109,13 +106,13 @@ $env:Path = "../output/a2/lib/x86_64-windows-std/org.argeo.tp.ggml;$env:Path"
 Build inside a modern GCC toolset:
 
 ```sh
-scl enable gcc-toolset-14 -- cmake -B ../output/argeo-jjml -DJAVA_HOME=/usr/lib/jvm/java
-scl enable gcc-toolset-14 -- cmake --build ../output/argeo-jjml -j $(nproc)
+scl enable gcc-toolset-14 -- cmake -B build -DJAVA_HOME=/usr/lib/jvm/java
+scl enable gcc-toolset-14 -- cmake --build build -j $(nproc)
 ```
 
 For CUDA, specify the CUDA compiler explicitly:
 
 ```sh
-scl enable gcc-toolset-14 -- cmake -B ../output/argeo-jjml -DJAVA_HOME=/usr/lib/jvm/java \
+scl enable gcc-toolset-14 -- cmake -B build -DJAVA_HOME=/usr/lib/jvm/java \
   -DGGML_CUDA=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc
 ```
