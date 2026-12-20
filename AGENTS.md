@@ -1,28 +1,92 @@
 # Agent Instructions — Argeo JJML
 
-Argeo JJML provides low-level Java bindings for the [ggml](https://github.com/ggml-org/ggml) family of machine learning libraries, especially [llama.cpp](https://github.com/ggml-org/llama.cpp) which allows to run locally open-weights large language models (LLMs).
+Argeo JJML provides low-level Java bindings for the [ggml](https://github.com/ggml-org/ggml) family of machine learning libraries ([ggml](https://github.com/ggml-org/ggml), [llama.cpp](https://github.com/ggml-org/llama.cpp) including `mtmd`, and [whisper.cpp](https://github.com/ggml-org/whisper.cpp)).
+
+## Project Architecture & Constraints
+
+- **Java modules** (compiled with `--release 17` by default; tested on Java 17, 21, and 25):
+  - `org.argeo.jjml`: core bindings (`ggml`, `llm`, `mtmd`, `whisper`). Must have **zero dependencies outside `java.base`** (no third-party libraries, no `java.desktop`, no JUnit).
+  - `org.argeo.jjml.multimedia`: optional `java.desktop` helpers (ImageIO for `mtmd`, Java Sound for `whisper`).
+  - `sdk/java` (`argeo.jjml.sdk`): offline CTests (`ctests.*`), model-backed integration tests (`tests.*`), and examples (`examples.*`).
+- **Native JNI libraries**: `Java_org_argeo_jjml_ggml`, `Java_org_argeo_jjml_llm`, `Java_org_argeo_jjml_mtmd`, and `Java_org_argeo_jjml_whisper` under `native/org_argeo_jjml_*`.
+  - Rely **only** on public shared-library headers (`ggml*.h`, `llama.h`, `mtmd.h`, `whisper.h`); **never** include or link `llama.cpp`'s `common` library.
+  - Must compile as strict ISO C++17 (`-pedantic-errors` on GCC/Clang, `/permissive-` on MSVC; Linux `tooling.mk` defaults to `clang`/`clang++` with `-stdlib=libc++`, while CI also tests GCC and MSVC).
+  - Must work with both `GGML_BACKEND_DL=ON` and `GGML_BACKEND_DL=OFF`, and across the third-party versions defined in `tooling.mk` (`oldest`, `frozen`, `debian`, `latest`).
 
 ## Code & Diff Preferences
 
 - Keep bug-fix diffs minimal and focused; do not mix urgent bug fixes with unrelated refactoring or defensive boilerplate.
+- Use tabs (width 4) in both C++ (see `native/.clang-format`) and Java.
 - Omit `{}` braces on single-statement `if` blocks (especially guard checks at the top of a function).
 - Separate guard checks, the core operation, and cleanup/resource release with a single blank line (no section-divider comments).
 - For internal JNI interfaces, prefer performing argument/bounds validation on the Java side and using `assert` on the C++ side (rather than duplicating validation logic across Java and C++); factorize genuinely generic, project-agnostic native checks into `native/include/argeo/jni` only when warranted and after requiring an explicit authorization from the user.
-- Always prefer using helpers from `native/include/argeo/jni/argeo_jni.h` (e.g., `argeo::jni::throw_to_java`, `as_pointer`, `to_string`, `array_elements`, `critical_array`, and exception class macros) when throwing exceptions or managing JNI arrays and buffers.
 
-## Submodules
+## JNI & Native Wrapper Conventions
 
-- `argeo-jjml/native/include/argeo/jni` is a separately maintained, generic git submodule (`argeo-include-jni`) shared across multiple projects. Keep it strictly project-agnostic (no JJML-specific logic), prefer solving project-specific issues in `argeo-jjml/native/`, and only propose changes to `argeo-include-jni` when adding a reusable generic JNI primitive (which requires a separate commit in the submodule and updating the submodule pointer).
+- **Helpers & RAII**: Always prefer helpers from `native/include/argeo/jni/argeo_jni.h` (`argeo::jni::throw_to_java`, `as_pointer`, `to_string`, `array_elements`, `critical_array`, and exception class macros) and `jjml_batch_guard` (`native/org_argeo_jjml_llm/jjml_llm.h`) for `llama_batch`.
+- **Exception safety & JNI hygiene**:
+  - Check `env->ExceptionCheck()` after any call that may trigger a Java callback (e.g. `LlamaCppJavaSampler`, progress callbacks) before continuing native loops or making further JNI calls.
+  - Never cache `jclass` references across calls (OSGi classloader safety); only cache `jmethodID`/`jfieldID` for standard Java or same-package classes (see `native/org_argeo_jjml_llm/org_argeo_jjml_llm_.h`).
+  - Release local references (`env->DeleteLocalRef`) inside loops that allocate JNI objects or arrays.
+- **Strings, paths, and buffers**:
+  - Pass text across JNI as UTF-8 `byte[]` (`argeo::jni::to_string`), and filesystem paths encoded with `sun.jnu.encoding` (fallback `UTF-8`) rather than JNI Modified UTF-8.
+  - On Java NIO buffers (`ByteBuffer`, `IntBuffer`, `FloatBuffer`), respect `position()`, `remaining()`, `arrayOffset()` (sliced/offset buffers), and `ByteOrder.nativeOrder()`.
+- **Java resource lifecycle**:
+  - Native wrappers implement `LongSupplier, AutoCloseable` with `private final long pointer`, `private volatile boolean destroyed = false`, `checkDestroyed()` in `getAsLong()` and `close()`, and `synchronized void close()` using `try { doDestroy(); } finally { destroyed = true; }`.
+  - Respect the library loading chain: `GgmlNative` → `LlamaCppNative` → `MtmdNative`, and `GgmlNative` → `WhisperNative`.
 
-## Build & Third-Party Sources
+## Generated Files (Do Not Hand-Edit)
 
-- The source code of `ggml`, `llama.cpp`, and `whisper.cpp` is usually available under `argeo-jjml/native/tp`.
-- For a full build of `argeo-jjml`, always run the following commands from the `argeo-jjml` directory:
+- `native/include/org.argeo.jjml/*.h`: generated by CMake (`GENERATE_NATIVE_HEADERS`); rebuild after changing Java `native` signatures.
+- `org.argeo.jjml/META-INF/MANIFEST.MF` and `org.argeo.jjml.multimedia/META-INF/MANIFEST.MF`: generated by CMake from `src/module-info.java` and optional `append.MF`. Update `module-info.java` for exports and `append.MF` for extra OSGi headers (e.g. `Import-Package`).
+- `sdk.mk` and `native/tp/versions.mk`: generated by CMake.
+
+## Submodules & Third-Party Sources
+
+- **Git submodules** (`.gitmodules`):
+  - `native/include/argeo/jni` (`argeo-include-jni`) and `sdk/argeo-build` (`argeo-build`) are separately maintained, project-agnostic submodules shared across multiple Argeo projects.
+  - Keep them strictly project-agnostic, prefer solving JJML-specific issues in `argeo-jjml`, and only propose submodule changes (separate submodule commit + pointer update) with explicit authorization from the user.
+- **Third-party sources** (`native/tp/ggml`, `native/tp/llama.cpp`, `native/tp/whisper.cpp`):
+  - These are gitignored local clones (not git submodules) managed via `make -f tooling.mk tp-clone` and `tp-checkout-{oldest,frozen,debian,latest}`. Treat them as read-only upstream references.
+
+## Build & Test
+
+All commands below must be run from the `argeo-jjml` root directory:
+
+- **Full clean build** (with local third-party sources):
   ```sh
   make -f tooling.mk clean-local rebuild-force-tp
   ```
-- For an incremental build of `argeo-jjml`, always run the following commands from the `argeo-jjml` directory:
+- **Incremental build** (after an initial `rebuild-force-tp`):
   ```sh
-  make -f tooling.mk clean-local rebuild-force-tp
+  cmake --build ../output/argeo-jjml -j $(nproc)
   ```
-- **Never run `cmake` directly in `/tmp`** (doing so overwrites `argeo-jjml/sdk.mk` via `argeo-build-setup.cmake` and breaks `SDK_BUILD_BASE`). The CMake build directory must **always** be `../output/argeo-jjml` relative to the `argeo-jjml` sources (i.e. `SDK_BUILD_BASE=../output`).
+  (Run `make -f tooling.mk rebuild-force-tp` without `clean-local` if CMake options or symlinks under `../output/a2/lib/` need refreshing.)
+- **Offline CTest suite** (runs `AllGgmlCTests`, `AllLlmCTests`, `AllMtmdCTests`, `AllWhisperCTests` with `-ea -Xcheck:jni`; requires no models or network):
+  ```sh
+  make -f tooling.mk check
+  ```
+- **Model-backed tests**: `sdk/java/examples/JjmlSmokeTests.java` (smoke test) and `sdk/java/tests/{llm,mtmd,whisper}/All*Tests.java` (integration tests). All test suites rely on Java `assert` and should be run from `sdk/` with `-ea -Xcheck:jni`:
+  - **LLM and `mtmd` tests** (use `HfModelCache` in `~/.cache/huggingface/hub`; when `ggml-org/Ministral-3-3B-Reasoning-2512-GGUF:Q8_0` is available, use it as the default model; `AllMtmdTests` requires `sdk/` as working directory for `argeo-icon.png`):
+    ```sh
+    (cd sdk && LD_LIBRARY_PATH=../../output/a2/lib/$(uname -m)-linux-gnu \
+      java -ea -Xcheck:jni -Djava.util.logging.config.file=logging-tests.properties \
+      -Djava.library.path=../../output/a2/lib/$(uname -m)-linux-gnu \
+      --module-path ../../output/a2/lib/org.argeo.jjml:../../output/argeo-jjml \
+      --module argeo.jjml.sdk/tests.llm.AllLlmTests ggml-org/Ministral-3-3B-Reasoning-2512-GGUF:Q8_0)
+
+    (cd sdk && LD_LIBRARY_PATH=../../output/a2/lib/$(uname -m)-linux-gnu \
+      java -ea -Xcheck:jni -Djava.util.logging.config.file=logging-tests.properties \
+      -Djava.library.path=../../output/a2/lib/$(uname -m)-linux-gnu \
+      --module-path ../../output/a2/lib/org.argeo.jjml:../../output/argeo-jjml \
+      --module argeo.jjml.sdk/tests.mtmd.AllMtmdTests ggml-org/Ministral-3-3B-Reasoning-2512-GGUF:Q8_0)
+    ```
+  - **Whisper tests** (accept an optional model path or filename argument; defaults to `/usr/share/whisper-model/ggml-medium.bin`; requires `sdk/` as working directory for `../native/tp/whisper.cpp/samples/jfk.wav`):
+    ```sh
+    (cd sdk && LD_LIBRARY_PATH=../../output/a2/lib/$(uname -m)-linux-gnu \
+      java -ea -Xcheck:jni -Djava.util.logging.config.file=logging-tests.properties \
+      -Djava.library.path=../../output/a2/lib/$(uname -m)-linux-gnu \
+      --module-path ../../output/a2/lib/org.argeo.jjml:../../output/argeo-jjml \
+      --module argeo.jjml.sdk/tests.whisper.AllWhisperTests [/path/to/ggml-model.bin])
+    ```
+- **Never run `cmake` directly in `/tmp`** (doing so overwrites `argeo-jjml/sdk.mk` via `argeo-build-setup.cmake` and breaks `SDK_BUILD_BASE`). The CMake build directory must **always** be `../output/argeo-jjml` relative to the `argeo-jjml` sources (`SDK_BUILD_BASE=../output`, also referenced by `native/.clangd`).
