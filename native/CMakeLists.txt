@@ -4,7 +4,6 @@
 option(JJML_FORCE_BUILD_TP "Force build of reference third-party submodules even if they are available on the system")
 option(JJML_DO_NOT_BUILD_TP "Fail if third-party libraries are not found, instead of building them from the reference submodules")
 option(JJML_JDK_TP "Use third-party environment provided by a ggml-instrumented JDK (useful for Windows)")
-option(JJML_FORCE_LLAMA_BUILD_NUMBER "Force LLAMA_BUILD_NUMBER, in environments where it is not autoamtically set.")
 
 #
 # THIRD PARTY DETECTION
@@ -44,18 +43,6 @@ endif()
 
 endif() # JJML_FORCE_BUILD_TP
 
-if(EXISTS ${GGML_LIBRARY}) # ggml as external libraries
-	if(NOT DEFINED GGML_BACKEND_DL)
-			message(STATUS "## CHECK ###")
-		include(CheckIncludeFileCXX)
-		check_include_file_cxx(ggml-backend.h JJML_BACKEND_INCLUDE_FOUND)
-		if(JJML_BACKEND_INCLUDE_FOUND)
-			set(GGML_BACKEND_DL ON)
-			message(STATUS "Found ggml-backend.h, enabling GGML_BACKEND_DL")
-		endif()
-	endif()
-endif()
-
 if(EXISTS "${GGML_LIBRARY}" AND EXISTS "${llama_LIBRARY}" AND EXISTS "${mtmd_LIBRARY}" AND EXISTS "${whisper_LIBRARY}")
 	message(STATUS "Build will only use system libraries.")
 else()
@@ -67,18 +54,12 @@ else()
 	endif()
 endif()
 
-# FIXME - LLAMA_BUILD_NUMBER is set to 1 in the MSYS-provided libraries
-# It should be reported to these packagers.
-if(JJML_FORCE_LLAMA_BUILD_NUMBER)
-	set(LLAMA_BUILD_NUMBER ${JJML_FORCE_LLAMA_BUILD_NUMBER})
-else()
-	if(LLAMA_BUILD_NUMBER EQUAL 1)
-	message(WARNING "LLAMA_BUILD_NUMBER=${LLAMA_BUILD_NUMBER} is wrong, force it with JJML_FORCE_LLAMA_BUILD_NUMBER")
-	endif()
-endif()
-
-message(STATUS "GGML_BUILD_NUMBER=${GGML_BUILD_NUMBER} LLAMA_BUILD_NUMBER=${LLAMA_BUILD_NUMBER}")
 message(STATUS "GGML_VERSION=${GGML_VERSION} LLAMA_VERSION=${LLAMA_VERSION} WHISPER_VERSION=${WHISPER_VERSION}")
+file(WRITE "${CMAKE_BINARY_DIR}/versions.mk"
+	"GGML_VERSION=${GGML_VERSION}\n"
+	"LLAMA_VERSION=${LLAMA_VERSION}\n"
+	"WHISPER_VERSION=${WHISPER_VERSION}\n"
+)
 
 #
 # JJML NATIVE BUILD

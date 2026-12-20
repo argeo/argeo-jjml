@@ -101,114 +101,17 @@ if(NOT EXISTS "${whisper_LIBRARY}")
 	message(STATUS "Build whisper.cpp locally from submodule native/tp/whisper.cpp") 
 endif()
 
-# Third party versions
-
-# TODO use versions from CMake
-# TODO purge hacks related to historical versioning schemes
-
-# Retrieve base versions
-# see https://stackoverflow.com/a/15519607
-file(STRINGS ggml/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(GGML_VERSION_MAJOR")
-string(REGEX REPLACE "(^[ ]*set\\(GGML_VERSION_MAJOR[ ]*)([^\\)]*)\\)" "\\2"
-       GGML_VERSION_MAJOR ${VersionSetter})
-file(STRINGS ggml/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(GGML_VERSION_MINOR")
-string(REGEX REPLACE "(^[ ]*set\\(GGML_VERSION_MINOR[ ]*)([^\\)]*)\\)" "\\2"
-       GGML_VERSION_MINOR ${VersionSetter})
-file(STRINGS ggml/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(GGML_VERSION_PATCH")
-string(REGEX REPLACE "(^[ ]*set\\(GGML_VERSION_PATCH[ ]*)([^\\)]*)\\)" "\\2"
-       GGML_VERSION_PATCH ${VersionSetter})
-
-file(STRINGS llama.cpp/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(LLAMA_VERSION_MAJOR")
-string(REGEX REPLACE "(^[ ]*set\\(LLAMA_VERSION_MAJOR[ ]*)([^\\)]*)\\)" "\\2"
-       LLAMA_VERSION_MAJOR ${VersionSetter})
-file(STRINGS llama.cpp/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(LLAMA_VERSION_MINOR")
-string(REGEX REPLACE "(^[ ]*set\\(LLAMA_VERSION_MINOR[ ]*)([^\\)]*)\\)" "\\2"
-       LLAMA_VERSION_MINOR ${VersionSetter})
-file(STRINGS llama.cpp/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(LLAMA_VERSION_PATCH")
-string(REGEX REPLACE "(^[ ]*set\\(LLAMA_VERSION_PATCH[ ]*)([^\\)]*)\\)" "\\2"
-       LLAMA_VERSION_PATCH ${VersionSetter})
-
-file(STRINGS whisper.cpp/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(WHISPER_VERSION_MAJOR")
-string(REGEX REPLACE "(^[ ]*set\\(WHISPER_VERSION_MAJOR[ ]*)([^\\)]*)\\)" "\\2"
-       WHISPER_VERSION_MAJOR ${VersionSetter})
-file(STRINGS whisper.cpp/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(WHISPER_VERSION_MINOR")
-string(REGEX REPLACE "(^[ ]*set\\(WHISPER_VERSION_MINOR[ ]*)([^\\)]*)\\)" "\\2"
-       WHISPER_VERSION_MINOR ${VersionSetter})
-file(STRINGS whisper.cpp/CMakeLists.txt VersionSetter
-     REGEX "^[ ]*set\\(WHISPER_VERSION_PATCH")
-string(REGEX REPLACE "(^[ ]*set\\(WHISPER_VERSION_PATCH[ ]*)([^\\)]*)\\)" "\\2"
-       WHISPER_VERSION_PATCH ${VersionSetter})
-
-if(Git_FOUND)
-
-execute_process(COMMAND "${GIT_EXECUTABLE}" describe --exact-match --tags
- WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/ggml
- OUTPUT_VARIABLE JJML_GGML_TAG OUTPUT_STRIP_TRAILING_WHITESPACE) 
-if(NOT JJML_GGML_TAG)
-execute_process(COMMAND "${GIT_EXECUTABLE}" rev-list --count v${GGML_VERSION_MAJOR}.${GGML_VERSION_MINOR}.${GGML_VERSION_PATCH}..HEAD
- WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/ggml
- OUTPUT_VARIABLE JJML_GGML_COMMIT_COUNT OUTPUT_STRIP_TRAILING_WHITESPACE)
+# Propagate third-party versions from built targets
+if(NOT GGML_VERSION AND TARGET ggml)
+	get_target_property(GGML_VERSION ggml VERSION)
+	set(GGML_VERSION "${GGML_VERSION}" PARENT_SCOPE)
 endif()
-
-execute_process(COMMAND "${GIT_EXECUTABLE}" describe --exact-match --tags
- WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp
- OUTPUT_VARIABLE JJML_LLAMA_TAG OUTPUT_STRIP_TRAILING_WHITESPACE)
-if(NOT JJML_LLAMA_TAG)
-execute_process(COMMAND "${GIT_EXECUTABLE}" rev-list --count v${LLAMA_VERSION_MAJOR}.${LLAMA_VERSION_MINOR}.${LLAMA_VERSION_PATCH}..HEAD
- WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp
- OUTPUT_VARIABLE JJML_LLAMA_COMMIT_COUNT OUTPUT_STRIP_TRAILING_WHITESPACE)
+if(NOT LLAMA_VERSION AND TARGET llama)
+	get_target_property(LLAMA_VERSION llama VERSION)
+	set(LLAMA_VERSION "${LLAMA_VERSION}" PARENT_SCOPE)
 endif()
-
-execute_process(COMMAND "${GIT_EXECUTABLE}" describe --exact-match --tags
- WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/whisper.cpp
- OUTPUT_VARIABLE JJML_WHISPER_TAG OUTPUT_STRIP_TRAILING_WHITESPACE)
-if(NOT JJML_WHISPER_TAG)
-execute_process(COMMAND "${GIT_EXECUTABLE}" rev-list --count v${WHISPER_VERSION_MAJOR}.${WHISPER_VERSION_MINOR}.${WHISPER_VERSION_PATCH}..HEAD
- WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/whisper.cpp
- OUTPUT_VARIABLE JJML_WHISPER_COMMIT_COUNT OUTPUT_STRIP_TRAILING_WHITESPACE)
+if(NOT WHISPER_VERSION AND TARGET whisper)
+	get_target_property(WHISPER_VERSION whisper VERSION)
+	set(WHISPER_VERSION "${WHISPER_VERSION}" PARENT_SCOPE)
 endif()
-
-if(NOT GGML_BUILD_NUMBER AND JJML_GGML_COMMIT_COUNT)
-set(GGML_BUILD_NUMBER ${JJML_GGML_COMMIT_COUNT} CACHE INTERNAL GGML_BUILD_NUMBER)
-endif()
-if(NOT GGML_VERSION)
-	if(JJML_GGML_COMMIT_COUNT)
-	set(GGML_VERSION ${GGML_VERSION_MAJOR}.${GGML_VERSION_MINOR}.${GGML_VERSION_PATCH}.${JJML_GGML_COMMIT_COUNT} CACHE INTERNAL GGML_VERSION)
-	else()
-	set(GGML_VERSION ${GGML_VERSION_MAJOR}.${GGML_VERSION_MINOR}.${GGML_VERSION_PATCH} CACHE INTERNAL GGML_VERSION)
-	endif()
-endif()
-
-if(NOT LLAMA_BUILD_NUMBER AND JJML_LLAMA_COMMIT_COUNT)
-set(LLAMA_BUILD_NUMBER ${JJML_LLAMA_COMMIT_COUNT} CACHE INTERNAL LLAMA_BUILD_NUMBER)
-endif()
-if(NOT LLAMA_VERSION)
-	if(JJML_LLAMA_COMMIT_COUNT)
-	set(LLAMA_VERSION ${LLAMA_VERSION_MAJOR}.${LLAMA_VERSION_MINOR}.${LLAMA_VERSION_PATCH}.${JJML_LLAMA_COMMIT_COUNT} CACHE INTERNAL LLAMA_VERSION)
-	else()
-	set(LLAMA_VERSION ${LLAMA_VERSION_MAJOR}.${LLAMA_VERSION_MINOR}.${LLAMA_VERSION_PATCH} CACHE INTERNAL LLAMA_VERSION)
-	endif()
-endif()
-
-if(NOT WHISPER_VERSION)
-	if(JJML_WHISPER_COMMIT_COUNT)
-	set(WHISPER_VERSION ${WHISPER_VERSION_MAJOR}.${WHISPER_VERSION_MINOR}.${WHISPER_VERSION_PATCH}.${JJML_WHISPER_COMMIT_COUNT} CACHE INTERNAL WHISPER_VERSION)
-	else()
-	set(WHISPER_VERSION ${WHISPER_VERSION_MAJOR}.${WHISPER_VERSION_MINOR}.${WHISPER_VERSION_PATCH} CACHE INTERNAL WHISPER_VERSION)
-	endif()
-endif()
-
-# FIXME caching effects when building locally
-file(WRITE versions.mk "GGML_VERSION=${GGML_VERSION}\n")
-file(APPEND versions.mk "LLAMA_VERSION=${LLAMA_VERSION}\n")
-file(APPEND versions.mk "WHISPER_VERSION=${WHISPER_VERSION}\n")
-endif() # GitFound
 

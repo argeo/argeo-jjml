@@ -4,7 +4,7 @@
 -include sdk.mk
 include sdk/argeo-build/cmake/default.mk
 include sdk/argeo-build/jpms.mk
--include native/tp/versions.mk
+-include $(BUILD_BASE)/versions.mk
 
 A2_CATEGORY=org.argeo.jjml
 
