@@ -165,30 +165,30 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppBatchProcessor_doWrite(
 		jint contextPosition, jobjectArray inputBuffers, jintArray offsets,
 		jintArray lengths, jintArray sequenceIds, jintArray outputIds,
 		jboolean lastLogits) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(contextPointer);
-	auto *smpl = argeo::jni::as_pointer<llama_sampler*>(samplerChainPointer);
-	llama_pos cur_pos = static_cast<llama_pos>(contextPosition);
-
-	int inputs_count = env->GetArrayLength(inputBuffers);
-	std::vector<void*> inputs(inputs_count);
-	for (int i = 0; i < inputs_count; i++) {
-		jobject inputBuf = env->GetObjectArrayElement(inputBuffers, i);
-		if (inputBuf != nullptr) {
-			inputs[i] = env->GetDirectBufferAddress(inputBuf);
-		} else {
-			inputs[i] = nullptr;
-		}
-	}
-
-	jint newPosition;
 	try {
-		newPosition = jjml_llm_batch_processor_write(ctx, smpl, cur_pos, inputs,
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(contextPointer);
+		auto *smpl = argeo::jni::as_pointer<llama_sampler*>(
+				samplerChainPointer);
+		llama_pos cur_pos = static_cast<llama_pos>(contextPosition);
+
+		int inputs_count = env->GetArrayLength(inputBuffers);
+		std::vector<void*> inputs(inputs_count);
+		for (int i = 0; i < inputs_count; i++) {
+			jobject inputBuf = env->GetObjectArrayElement(inputBuffers, i);
+			if (inputBuf != nullptr) {
+				inputs[i] = env->GetDirectBufferAddress(inputBuf);
+			} else {
+				inputs[i] = nullptr;
+			}
+		}
+
+		return jjml_llm_batch_processor_write(ctx, smpl, cur_pos, inputs,
 				inputs_count, env, offsets, lengths, sequenceIds, outputIds,
 				lastLogits);
 	} catch (...) {
 		argeo::jni::throw_to_java(env);
+		return 0;
 	}
-	return newPosition;
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppBatchProcessor_doWriteArrays(
@@ -196,12 +196,12 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppBatchProcessor_doWriteArr
 		jint contextPosition, jobjectArray inputArrays, jintArray offsets,
 		jintArray lengths, jintArray sequenceIds, jintArray outputIds,
 		jboolean lastLogits) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(contextPointer);
-	auto *smpl = argeo::jni::as_pointer<llama_sampler*>(samplerChainPointer);
-	llama_pos cur_pos = static_cast<llama_pos>(contextPosition);
-
-	jint newPosition = 0;
 	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(contextPointer);
+		auto *smpl = argeo::jni::as_pointer<llama_sampler*>(
+				samplerChainPointer);
+		llama_pos cur_pos = static_cast<llama_pos>(contextPosition);
+
 		int inputs_count = env->GetArrayLength(inputArrays);
 		std::vector<argeo::jni::array_elements<jintArray>> input_guards;
 		input_guards.reserve(inputs_count);
@@ -213,12 +213,11 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppBatchProcessor_doWriteArr
 			inputs[i] = input_guards.back().data();
 		}
 
-		newPosition = jjml_llm_batch_processor_write(ctx, smpl, cur_pos, inputs,
+		return jjml_llm_batch_processor_write(ctx, smpl, cur_pos, inputs,
 				inputs_count, env, offsets, lengths, sequenceIds, outputIds,
 				lastLogits);
 	} catch (...) {
 		argeo::jni::throw_to_java(env);
+		return 0;
 	}
-
-	return newPosition;
 }

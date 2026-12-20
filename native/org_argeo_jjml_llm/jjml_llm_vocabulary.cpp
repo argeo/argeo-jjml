@@ -99,21 +99,25 @@ static std::vector<llama_token> jjml_cpp_string_to_tokens(
 JNIEXPORT jintArray JNICALL Java_org_argeo_jjml_llm_LlamaCppVocabulary_doTokenizeUtf8BytesAsArray(
 		JNIEnv *env, jclass, jlong pointer, jbyteArray str, jint offset,
 		jint length, jboolean addSpecial, jboolean parseSpecial) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(pointer);
-	const llama_vocab *vocab = llama_model_get_vocab(model);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(pointer);
+		const llama_vocab *vocab = llama_model_get_vocab(model);
 
-	std::vector<llama_token> tokens;
-	{
-		argeo::jni::critical_array u8_arr(env, str, JNI_ABORT);
-		char *u8_chars = u8_arr.as<char>() + offset;
-		tokens = jjml_cpp_string_to_tokens(vocab, u8_chars, length, addSpecial,
-				parseSpecial);
+		std::vector<llama_token> tokens;
+		{
+			argeo::jni::critical_array u8_arr(env, str, JNI_ABORT);
+			char *u8_chars = u8_arr.as<char>() + offset;
+			tokens = jjml_cpp_string_to_tokens(vocab, u8_chars, length,
+					addSpecial, parseSpecial);
+		}
+
+		jintArray res = env->NewIntArray(tokens.size());
+		env->SetIntArrayRegion(res, 0, tokens.size(),
+				reinterpret_cast<jint*>(tokens.data()));
+		return res;
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
 	}
-
-	jintArray res = env->NewIntArray(tokens.size());
-	env->SetIntArrayRegion(res, 0, tokens.size(),
-			reinterpret_cast<jint*>(tokens.data()));
-	return res;
 }
 
 JNIEXPORT jintArray JNICALL Java_org_argeo_jjml_llm_LlamaCppVocabulary_doTokenizeUtf8AsArray(
@@ -177,21 +181,26 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppVocabulary_doTokenizeUtf8
 JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppVocabulary_doDeTokenizeArrayAsUtf8Bytes(
 		JNIEnv *env, jclass, jlong pointer, jintArray tokenList, jint pos,
 		jint size, jboolean removeSpecial, jboolean unparseSpecial) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(pointer);
-	const llama_vocab *vocab = llama_model_get_vocab(model);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(pointer);
+		const llama_vocab *vocab = llama_model_get_vocab(model);
 
-	std::string text;
-	{
-		argeo::jni::critical_array tokens_arr(env, tokenList, JNI_ABORT);
-		const llama_token *tokens = tokens_arr.as<const llama_token>() + pos;
-		text = jjml_tokens_to_cpp_string(vocab, tokens, size, removeSpecial,
-				unparseSpecial);
+		std::string text;
+		{
+			argeo::jni::critical_array tokens_arr(env, tokenList, JNI_ABORT);
+			const llama_token *tokens = tokens_arr.as<const llama_token>()
+					+ pos;
+			text = jjml_tokens_to_cpp_string(vocab, tokens, size, removeSpecial,
+					unparseSpecial);
+		}
+
+		jbyteArray res = env->NewByteArray(text.size());
+		env->SetByteArrayRegion(res, 0, text.size(),
+				reinterpret_cast<jbyte*>(text.data()));
+		return res;
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
 	}
-
-	jbyteArray res = env->NewByteArray(text.size());
-	env->SetByteArrayRegion(res, 0, text.size(),
-			reinterpret_cast<jbyte*>(text.data()));
-	return res;
 }
 
 JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppVocabulary_doDeTokenizeAsUtf8Bytes(

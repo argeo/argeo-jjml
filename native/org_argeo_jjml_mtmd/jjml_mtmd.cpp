@@ -154,21 +154,31 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_mtmd_MtmdContext_doDestroy(
  */
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_mtmd_MtmdImageBitmap_doInit(
 		JNIEnv *env, jclass, jobject inputBuf, jint width, jint height) {
-	const unsigned char *data =
-			static_cast<const unsigned char*>(env->GetDirectBufferAddress(
-					inputBuf));
-	mtmd_bitmap *bitmap = mtmd_bitmap_init(width, height, data);
-	return (jlong) bitmap;
+	try {
+		const unsigned char *data =
+				static_cast<const unsigned char*>(env->GetDirectBufferAddress(
+						inputBuf));
+		mtmd_bitmap *bitmap = mtmd_bitmap_init(width, height, data);
+		return (jlong) bitmap;
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_mtmd_MtmdImageBitmap_doInitFromBytes(
 		JNIEnv *env, jclass, jbyteArray bytes, jint offset, jint width,
 		jint height) {
-	argeo::jni::critical_array arr(env, bytes, JNI_ABORT);
-	const unsigned char *data = arr.as<const unsigned char>() + offset;
-	mtmd_bitmap *bitmap = mtmd_bitmap_init(width, height, data);
+	try {
+		argeo::jni::critical_array arr(env, bytes, JNI_ABORT);
+		const unsigned char *data = arr.as<const unsigned char>() + offset;
+		mtmd_bitmap *bitmap = mtmd_bitmap_init(width, height, data);
 
-	return (jlong) bitmap;
+		return (jlong) bitmap;
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_mtmd_MtmdBitmap_doDestroy(
@@ -182,12 +192,16 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_mtmd_MtmdBitmap_doDestroy(
  */
 JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_mtmd_MtmdBackend_doGetDefaultMarker(
 		JNIEnv *env, jclass) {
-	// TODO Factorize
-	const char *text = mtmd_default_marker();
-	std::string str(text);
-	jbyteArray res = env->NewByteArray(str.length());
-	if (!str.empty())
-		env->SetByteArrayRegion(res, 0, str.length(),
-				reinterpret_cast<const jbyte*>(str.data()));
-	return res;
+	try {
+		// TODO Factorize
+		const char *text = mtmd_default_marker();
+		std::string str(text);
+		jbyteArray res = env->NewByteArray(str.length());
+		if (!str.empty())
+			env->SetByteArrayRegion(res, 0, str.length(),
+					reinterpret_cast<const jbyte*>(str.data()));
+		return res;
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
+	}
 }

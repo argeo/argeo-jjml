@@ -267,15 +267,9 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppBatchProcessor_doRead(
 			}
 		}
 
-		jint newPosition;
-		try {
-			newPosition = jjml_llm_batch_processor_read(ctx, smpl, grmr,
-					cur_pos, outputs, outputs_count, env, offsets, lengths,
-					sequenceIds, outputIds, completionHandler);
-		} catch (...) {
-			argeo::jni::throw_to_java(env);
-		}
-		return newPosition;
+		return jjml_llm_batch_processor_read(ctx, smpl, grmr, cur_pos, outputs,
+				outputs_count, env, offsets, lengths, sequenceIds, outputIds,
+				completionHandler);
 	} catch (...) {
 		argeo::jni::throw_to_java(env);
 		return 0;

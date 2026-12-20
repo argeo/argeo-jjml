@@ -23,13 +23,17 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetStateSize(
 
 JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetStateDataAsBytes(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	size_t size = llama_state_get_size(ctx);
-	jbyteArray res = env->NewByteArray(size);
-	argeo::jni::critical_array dst(env, res, 0);
-	size_t n_bytes = llama_state_get_data(ctx, dst.as<uint8_t>(), size);
-	// TODO check n_bytes
-	return res;
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		size_t size = llama_state_get_size(ctx);
+		jbyteArray res = env->NewByteArray(size);
+		argeo::jni::critical_array dst(env, res, 0);
+		size_t n_bytes = llama_state_get_data(ctx, dst.as<uint8_t>(), size);
+		// TODO check n_bytes
+		return res;
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetStateData(
@@ -55,11 +59,15 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetStateData(
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doSetStateDataBytes(
 		JNIEnv *env, jobject obj, jbyteArray arr, jint offset, jint length) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	argeo::jni::critical_array src(env, arr, JNI_ABORT);
-	size_t n_bytes = llama_state_set_data(ctx,
-			src.as<const uint8_t>() + offset, length);
-	// TODO check n_bytes
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		argeo::jni::critical_array src(env, arr, JNI_ABORT);
+		size_t n_bytes = llama_state_set_data(ctx,
+				src.as<const uint8_t>() + offset, length);
+		// TODO check n_bytes
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doSetStateData(

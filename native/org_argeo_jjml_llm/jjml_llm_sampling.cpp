@@ -12,60 +12,112 @@
  * STANDARD SAMPLERS
  */
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitGreedy(
-		JNIEnv*, jclass) {
-	llama_sampler *smpl = llama_sampler_init_greedy();
-	return reinterpret_cast<jlong>(smpl);
+		JNIEnv *env, jclass) {
+	try {
+		llama_sampler *smpl = llama_sampler_init_greedy();
+		return reinterpret_cast<jlong>(smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitPenalties(
 		JNIEnv *env, jclass, jint n_vocab, jint penalty_last_n,
 		jfloat penalty_repeat, jfloat penalty_freq, jfloat penalty_present,
 		jboolean penalize_nl, jboolean ignore_eos) {
-	llama_sampler *smpl = llama_sampler_init_penalties(n_vocab, penalty_last_n,
-			penalty_repeat, penalty_freq, penalty_present);
-	return reinterpret_cast<jlong>(smpl);
+	try {
+		llama_sampler *smpl = llama_sampler_init_penalties(n_vocab,
+				penalty_last_n, penalty_repeat, penalty_freq, penalty_present);
+		return reinterpret_cast<jlong>(smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitTopK(
-		JNIEnv*, jclass, jint top_k) {
-	return reinterpret_cast<jlong>(llama_sampler_init_top_k(top_k));
+		JNIEnv *env, jclass, jint top_k) {
+	try {
+		return reinterpret_cast<jlong>(llama_sampler_init_top_k(top_k));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitTopP(
-		JNIEnv*, jclass, jfloat top_p, jlong min_keep) {
-	return reinterpret_cast<jlong>(llama_sampler_init_top_p(top_p, min_keep));
+		JNIEnv *env, jclass, jfloat top_p, jlong min_keep) {
+	try {
+		return reinterpret_cast<jlong>(llama_sampler_init_top_p(top_p, min_keep));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitMinP(
-		JNIEnv*, jclass, jfloat min_p, jlong min_keep) {
-	return reinterpret_cast<jlong>(llama_sampler_init_min_p(min_p, min_keep));
+		JNIEnv *env, jclass, jfloat min_p, jlong min_keep) {
+	try {
+		return reinterpret_cast<jlong>(llama_sampler_init_min_p(min_p, min_keep));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitTypicalP(
-		JNIEnv*, jclass, jfloat typ_p, jlong min_keep) {
-	return reinterpret_cast<jlong>(llama_sampler_init_typical(typ_p, min_keep));
+		JNIEnv *env, jclass, jfloat typ_p, jlong min_keep) {
+	try {
+		return reinterpret_cast<jlong>(llama_sampler_init_typical(typ_p,
+				min_keep));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitTempExt(
-		JNIEnv*, jclass, jfloat temp, jfloat dynatemp_ext,
+		JNIEnv *env, jclass, jfloat temp, jfloat dynatemp_ext,
 		jfloat dynatemp_exponent) {
-	return reinterpret_cast<jlong>(llama_sampler_init_temp_ext(temp,
-			dynatemp_ext, dynatemp_exponent));
+	try {
+		return reinterpret_cast<jlong>(llama_sampler_init_temp_ext(temp,
+				dynatemp_ext, dynatemp_exponent));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitTemp(
-		JNIEnv*, jclass, jfloat temp) {
-	return reinterpret_cast<jlong>(llama_sampler_init_temp(temp));
+		JNIEnv *env, jclass, jfloat temp) {
+	try {
+		return reinterpret_cast<jlong>(llama_sampler_init_temp(temp));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitDist__(
-		JNIEnv*, jclass) {
-	return reinterpret_cast<jlong>(llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+		JNIEnv *env, jclass) {
+	try {
+		return reinterpret_cast<jlong>(llama_sampler_init_dist(
+				LLAMA_DEFAULT_SEED));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitDist__I(
-		JNIEnv*, jclass, jint seed) {
-	return reinterpret_cast<jlong>(llama_sampler_init_dist(seed));
+		JNIEnv *env, jclass, jint seed) {
+	try {
+		return reinterpret_cast<jlong>(llama_sampler_init_dist(seed));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitGrammar(
@@ -191,25 +243,39 @@ struct llama_sampler* jjml_llm_sampler_init_java(JNIEnv *env, jobject obj) {
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplers_doInitJavaSampler(
 		JNIEnv *env, jclass, jobject javaSamplerObj) {
-	return reinterpret_cast<jlong>(jjml_llm_sampler_init_java(env,
-			javaSamplerObj));
+	try {
+		return reinterpret_cast<jlong>(jjml_llm_sampler_init_java(env,
+				javaSamplerObj));
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 /*
  * SAMPLER CHAIN
  */
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplerChain_doInit(
-		JNIEnv*, jclass) {
-	auto sparams = llama_sampler_chain_default_params();
-	llama_sampler *smpl = llama_sampler_chain_init(sparams);
-	return reinterpret_cast<jlong>(smpl);
+		JNIEnv *env, jclass) {
+	try {
+		auto sparams = llama_sampler_chain_default_params();
+		llama_sampler *smpl = llama_sampler_chain_init(sparams);
+		return reinterpret_cast<jlong>(smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplerChain_doAddSampler(
 		JNIEnv *env, jobject obj, jobject child) {
-	auto *chain = argeo::jni::as_pointer<llama_sampler*>(env, obj);
-	auto *smpl = argeo::jni::as_pointer<llama_sampler*>(env, child);
-	llama_sampler_chain_add(chain, smpl);
+	try {
+		auto *chain = argeo::jni::as_pointer<llama_sampler*>(env, obj);
+		auto *smpl = argeo::jni::as_pointer<llama_sampler*>(env, child);
+		llama_sampler_chain_add(chain, smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplerChain_doRemoveSampler(
@@ -237,19 +303,32 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplerChain_doGetSize(
  */
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppNativeSampler_doReset(
 		JNIEnv *env, jobject obj) {
-	auto *smpl = argeo::jni::as_pointer<llama_sampler*>(env, obj);
-	llama_sampler_reset(smpl);
+	try {
+		auto *smpl = argeo::jni::as_pointer<llama_sampler*>(env, obj);
+		llama_sampler_reset(smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppNativeSampler_doDestroy(
 		JNIEnv *env, jobject obj) {
-	auto *smpl = argeo::jni::as_pointer<llama_sampler*>(env, obj);
-	llama_sampler_free(smpl);
+	try {
+		auto *smpl = argeo::jni::as_pointer<llama_sampler*>(env, obj);
+		llama_sampler_free(smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppNativeSampler_doClone(
 		JNIEnv *env, jobject obj) {
-	auto *smpl = argeo::jni::as_pointer<llama_sampler*>(env, obj);
-	auto *cloned = llama_sampler_clone(smpl);
-	return reinterpret_cast<jlong>(cloned);
+	try {
+		auto *smpl = argeo::jni::as_pointer<llama_sampler*>(env, obj);
+		auto *cloned = llama_sampler_clone(smpl);
+		return reinterpret_cast<jlong>(cloned);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
