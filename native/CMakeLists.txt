@@ -28,6 +28,17 @@ if(whisper_FOUND)
 endif()
 
 if(llama_FOUND)
+	find_library(mtmd_LIBRARY mtmd HINTS ${LLAMA_LIB_DIR})
+	if(mtmd_LIBRARY AND NOT TARGET mtmd)
+		add_library(mtmd UNKNOWN IMPORTED)
+		set_target_properties(mtmd
+			PROPERTIES
+				INTERFACE_INCLUDE_DIRECTORIES "${LLAMA_INCLUDE_DIR}"
+				INTERFACE_LINK_LIBRARIES "ggml::ggml;ggml::ggml-base;llama"
+				IMPORTED_LINK_INTERFACE_LANGUAGES "CXX"
+				IMPORTED_LOCATION "${mtmd_LIBRARY}"
+				POSITION_INDEPENDENT_CODE ON)
+	endif()
 	message(STATUS "Found llama.cpp and ggml packages: ${llama_LIBRARY} ${mtmd_LIBRARY} ${GGML_LIBRARY} ${GGML_BASE_LIBRARY}")
 endif()
 
@@ -45,14 +56,14 @@ if(EXISTS ${GGML_LIBRARY}) # ggml as external libraries
 	endif()
 endif()
 
-if(EXISTS "${llama_LIBRARY}" AND EXISTS "${mtmd_LIBRARY}" AND EXISTS "${whisper_LIBRARY}")
+if(EXISTS "${GGML_LIBRARY}" AND EXISTS "${llama_LIBRARY}" AND EXISTS "${mtmd_LIBRARY}" AND EXISTS "${whisper_LIBRARY}")
 	message(STATUS "Build will only use system libraries.")
 else()
 	if(NOT JJML_DO_NOT_BUILD_TP)
 		# Build reference third-party components if needed
 		add_subdirectory(tp)
 	else()
-		message(FATAL "Not all system libraries where found and build of third-party components is disabled.")
+		message(FATAL_ERROR "Not all system libraries were found and build of third-party components is disabled.")
 	endif()
 endif()
 
