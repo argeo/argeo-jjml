@@ -9,7 +9,7 @@ Argeo JJML builds both its Java modules and its JNI shared libraries with CMake 
 ### 1. Install dependencies
 
 ```sh
-sudo apt install default-jdk cmake gcc g++
+sudo apt install default-jdk cmake gcc g++ git make
 # Optional: use system ggml / llama.cpp / whisper.cpp development packages
 sudo apt install libggml-dev libllama-dev libwhisper-dev
 ```

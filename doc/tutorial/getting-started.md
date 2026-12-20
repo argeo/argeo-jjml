@@ -1,65 +1,28 @@
 # Getting Started with Argeo JJML
 
-This tutorial walks through installing Argeo JJML, verifying that the native libraries load and run inference, and writing a minimal Java program that queries a local GGUF model.
+This tutorial walks through installing Argeo JJML and running your first local LLM inference from Java in a few minutes.
 
-## Prerequisites
+## 1. Set up a runtime
 
-- **Debian unstable/sid** (supported platform) with a JDK 17, 21, or 25 installed (`default-jdk`)
-- Or a local build of Argeo JJML (see [Building from source](../howto/build.md))
+Choose the fastest path for your environment:
 
-## 1. Install `libjjml-java`
+- **Debian unstable/sid (officially supported)**—either directly or in a container:
+  ```sh
+  sudo apt install default-jdk libjjml-java
+  ```
+  This installs the JAR files under `/usr/share/java/` (including `org.argeo.jjml.jar`) and the JNI shared libraries in the system JNI directory, where OpenJDK finds them automatically.
+- **Quick evaluation on other platforms (convenience only)**: download one of the prebuilt instrumented JVMs from [GitHub Releases](https://github.com/argeo/argeo-jjml/releases), which bundles the Java modules and native libraries in a ready-to-run JVM.
+- **Building from source**: see [Building from source](../howto/build.md) for configuring and running against a local `../output/` build.
 
-On Debian unstable/sid, install the packaged library and its native dependencies:
+## 2. Get a small GGUF model
 
-```sh
-sudo apt install libjjml-java
-```
+You need a local `.gguf` model file. Any instruct-tuned GGUF model from Hugging Face will work; for a quick CPU test, a small quantized model (under 500 MB) such as `granite-4.0-350m-Q4_0.gguf` or a 1B–3B `Q4_K_M` / `Q8_0` model is plenty.
 
-This installs the JAR files under `/usr/share/java/` (including `org.argeo.jjml.jar`) and the JNI shared libraries in the system JNI directory, where OpenJDK finds them automatically.
+> If you clone this repository and run the smoke test in Step 4 without arguments, it automatically downloads `granite-4.0-350m-Q4_0.gguf` to `${java.io.tmpdir}/jjml-smoke-tests-model.gguf` (typically `/tmp/jjml-smoke-tests-model.gguf`), which you can reuse here.
 
-## 2. Run the smoke test
+## 3. Write and run your first Java program
 
-The repository includes a single-file Java smoke test in `sdk/java/examples/JjmlSmokeTests.java`. When invoked without arguments, it downloads a small quantized GGUF model (`granite-4.0-350m-Q4_0.gguf`) into your temporary directory and runs a short prompt.
-
-Using the Debian package:
-
-```sh
-java -ea -cp /usr/share/java/org.argeo.jjml.jar \
-  sdk/java/examples/JjmlSmokeTests.java
-```
-
-To test a GGUF file you already have on disk, pass its path as an argument:
-
-```sh
-java -ea -cp /usr/share/java/org.argeo.jjml.jar \
-  sdk/java/examples/JjmlSmokeTests.java /path/to/model.gguf
-```
-
-If you built Argeo JJML from source into `../output/argeo-jjml` (with local third-party libraries), point `--module-path` and `java.library.path` to the build output instead:
-
-```sh
-LD_LIBRARY_PATH=../output/a2/lib/$(uname -m)-linux-gnu/org.argeo.tp.ggml \
-java -ea \
-  -Djava.library.path=../output/a2/lib/$(uname -m)-linux-gnu/org.argeo.jjml:../output/a2/lib/$(uname -m)-linux-gnu/org.argeo.tp.ggml \
-  --module-path ../output/a2/lib/org.argeo.jjml \
-  --add-modules org.argeo.jjml \
-  sdk/java/examples/JjmlSmokeTests.java
-```
-
-## 3. Try the minimal interactive CLI
-
-`sdk/java/examples/JjmlDummyCli.java` provides a basic interactive (or piped) CLI for quick experiments with a local GGUF model:
-
-```sh
-java -cp /usr/share/java/org.argeo.jjml.jar \
-  sdk/java/examples/JjmlDummyCli.java /path/to/model.gguf
-```
-
-Run with `--help` to see supported system properties (`-Djjml.llm.model.*`, `-Djjml.llm.context.*`, and `-Djjml.libpath.*`).
-
-## 4. Write your first Java program
-
-The example below loads a local GGUF model and sends a single prompt using `InstructDialogue` (which manages the `LlamaCppContext` and default sampler chain for you via `try`-with-resources):
+Save the following as `HelloJjml.java`. It loads a local GGUF model and sends a single prompt using `InstructDialogue`, which manages the `LlamaCppContext` and default sampler chain via `try`-with-resources:
 
 ```java
 import java.nio.file.Path;
@@ -79,14 +42,61 @@ public class HelloJjml {
 }
 ```
 
-Save this as `HelloJjml.java` and run it directly with Java's source-file launcher:
+Run it directly with Java's single-file source launcher (no build tool required):
 
 ```sh
 java -cp /usr/share/java/org.argeo.jjml.jar HelloJjml.java /path/to/model.gguf
 ```
 
+On a working installation, `llama.cpp` logs backend and model initialization to stderr and prints the model's answer to stdout:
+
+```text
+Paris
+```
+
+*(If you are using an instrumented JVM from GitHub Releases, invoke its `bin/java` directly—`org.argeo.jjml` is already part of the runtime image, so `-cp` is not needed.)*
+
+## 4. Optional: run the repository examples
+
+If you want to verify a deployment or experiment interactively, clone the repository:
+
+```sh
+git clone https://github.com/argeo/argeo-jjml
+cd argeo-jjml
+```
+
+### Smoke test
+
+`sdk/java/examples/JjmlSmokeTests.java` checks that the native libraries load and runs a short non-destructive in-memory inference test. Without arguments, it downloads `granite-4.0-350m-Q4_0.gguf` into your temporary directory:
+
+```sh
+java -ea -cp /usr/share/java/org.argeo.jjml.jar \
+  sdk/java/examples/JjmlSmokeTests.java
+```
+
+Or pass an existing local GGUF file:
+
+```sh
+java -ea -cp /usr/share/java/org.argeo.jjml.jar \
+  sdk/java/examples/JjmlSmokeTests.java /path/to/model.gguf
+```
+
+### Minimal interactive CLI
+
+`sdk/java/examples/JjmlDummyCli.java` provides a basic interactive (or piped) CLI for quick experiments:
+
+```sh
+java -cp /usr/share/java/org.argeo.jjml.jar \
+  sdk/java/examples/JjmlDummyCli.java /path/to/model.gguf
+```
+
+Run with `--help` to see supported system properties (`-Djjml.llm.model.*`, `-Djjml.llm.context.*`, and `-Djjml.libpath.*`).
+
+*(To run these examples against a local source build instead of `libjjml-java`, see [Run tests](../howto/build.md#5-run-tests) in the build guide.)*
+
 ## Next steps
 
-- Learn how to build from source and configure backends in [Building from source](../howto/build.md).
-- Read about the library's module structure and design choices in [Architecture and design](../explanation/design.md).
+- Learn how to offload to GPUs, stream tokens, compute embeddings, or use `mtmd` and `whisper.cpp` in [Using Argeo JJML](../howto/using-jjml.md).
+- Read about concurrency, native lifecycle, and design choices in [Architecture and design](../explanation/design.md).
+- Build from source or enable custom backends in [Building from source](../howto/build.md).
 - Generate the full API Javadoc locally with `make -f tooling.mk doc-api` (written to `doc/reference/javadoc/`).

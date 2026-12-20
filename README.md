@@ -4,24 +4,45 @@ Low-level Java bindings (JNI) for the [ggml](https://github.com/ggml-org/ggml) f
 
 The core module (`org.argeo.jjml`) depends only on `java.base` and links directly against the public `ggml`, `llama`, `mtmd`, and `whisper` shared libraries (without `llama.cpp`'s `common` layer). An optional `org.argeo.jjml.multimedia` module provides `java.desktop` helpers for ImageIO (`mtmd`) and Java Sound (`whisper.cpp`).
 
-## Features
+## Quick Look
 
-- Java 17, 21, and 25 support (`--release 17` bytecode by default) with JPMS and OSGi metadata
-- GGML dynamic backend discovery and explicit CPU thread pools
-- LLM inference (`llama.cpp`): context state persistence, parallel batches, embeddings, native and custom instruct formatting, tool calling, native sampler chains, and pure-Java samplers
-- Multimodal image processing via `llama.cpp`'s `mtmd`
-- Speech-to-text transcription via `whisper.cpp`
-- Simple `java.util.function`-based dialogue helper (`InstructDialogue`)
-
-## Installation
-
-Only **Debian** is officially supported. Argeo JJML is packaged in Debian unstable/sid as [`libjjml-java`](https://salsa.debian.org/mbaudier/libjjml-java):
-
-```sh
-sudo apt install libjjml-java
+```java
+try (LlamaCppModel model = LlamaCppModel.load(Path.of("/path/to/model.gguf"));
+		InstructDialogue dialogue = new InstructDialogue(
+				model, 2048, Runtime.getRuntime().availableProcessors(),
+				"You are a helpful assistant.")) {
+	System.out.println(dialogue.apply("In one word, what is the capital of France?"));
+}
 ```
 
-Prebuilt Windows and macOS binaries and instrumented JVMs published under GitHub Releases are provided **for convenience only** and are not officially supported.
+## Features
+
+**Capabilities**
+- **LLM inference (`llama.cpp`)**:
+  - Streaming generation and parallel batches
+  - Context state persistence (save/load KV cache)
+  - Embeddings
+  - Native and custom instruct formatting, tool calling, and a simple `java.util.function`-based `InstructDialogue` helper
+  - Native sampler chains and pure-Java samplers
+- **Multimodal (`mtmd`)**: image-and-text inference (with optional `ImageIO` helper)
+- **Speech-to-text (`whisper.cpp`)**: audio transcription (with optional Java Sound helper)
+- **GGML**: dynamic backend discovery (`GGML_BACKEND_DL`) and explicit CPU thread pools
+
+**Runtime & Packaging**
+- Java 17, 21, and 25 support (`--release 17` bytecode by default); also builds on Android
+- JPMS (`module-info.java`) and OSGi (`META-INF/MANIFEST.MF`) metadata, `jlink`-ready with zero third-party Java dependencies
+
+## Installation & Distribution
+
+**No Maven Central artifacts:** Argeo JJML is intentionally not published to Maven Central. Shipping fast-moving, hardware-sensitive native ML libraries inside JARs creates false expectations around portability, performance, and maintenance (see [Motivation](doc/explanation/motivation.md#why-not-maven-central)).
+
+- **To try it quickly:** spin up a Debian unstable/sid container and install [`libjjml-java`](https://salsa.debian.org/mbaudier/libjjml-java), or download a prebuilt instrumented JVM from [GitHub Releases](https://github.com/argeo/argeo-jjml/releases) (provided for convenience only):
+
+  ```sh
+  sudo apt install libjjml-java
+  ```
+
+- **For real deployments:** manage the native stack at the OS or runtime level—either on **Debian** (the only officially supported platform) or by building **custom JVMs** tailored to your target hardware.
 
 To build from source, see [doc/howto/build.md](doc/howto/build.md).
 
@@ -32,6 +53,7 @@ The documentation is organized following the [Diátaxis](https://diataxis.fr/) m
 - **Tutorial**
   - [Getting started](doc/tutorial/getting-started.md)
 - **How-to**
+  - [Using Argeo JJML](doc/howto/using-jjml.md) — GPU offloading, streaming, embeddings, vision (`mtmd`), speech-to-text (`whisper.cpp`), and runtime integration
   - [Building from source](doc/howto/build.md)
 - **Explanation**
   - [Motivation](doc/explanation/motivation.md)
