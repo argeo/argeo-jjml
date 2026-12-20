@@ -83,6 +83,10 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_whisper_WhisperCppContext_doInit(
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_whisper_WhisperCppContext_doDestroy(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<whisper_context*>(env, obj);
-	whisper_free(ctx);
+	try {
+		auto *ctx = argeo::jni::as_pointer<whisper_context*>(env, obj);
+		whisper_free(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }

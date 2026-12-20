@@ -280,22 +280,37 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplerChain_doAddSampler
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplerChain_doRemoveSampler(
 		JNIEnv *env, jobject obj, jint index) {
-	auto *chain = argeo::jni::as_pointer<llama_sampler*>(env, obj);
-	auto *smpl = llama_sampler_chain_remove(chain, index);
-	return reinterpret_cast<jlong>(smpl);
+	try {
+		auto *chain = argeo::jni::as_pointer<llama_sampler*>(env, obj);
+		auto *smpl = llama_sampler_chain_remove(chain, index);
+		return reinterpret_cast<jlong>(smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplerChain_doGetSampler(
 		JNIEnv *env, jobject obj, jint index) {
-	auto *chain = argeo::jni::as_pointer<llama_sampler*>(env, obj);
-	auto *smpl = llama_sampler_chain_get(chain, index);
-	return reinterpret_cast<jlong>(smpl);
+	try {
+		auto *chain = argeo::jni::as_pointer<llama_sampler*>(env, obj);
+		auto *smpl = llama_sampler_chain_get(chain, index);
+		return reinterpret_cast<jlong>(smpl);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppSamplerChain_doGetSize(
 		JNIEnv *env, jobject obj) {
-	auto *chain = argeo::jni::as_pointer<llama_sampler*>(env, obj);
-	return llama_sampler_chain_n(chain);
+	try {
+		auto *chain = argeo::jni::as_pointer<llama_sampler*>(env, obj);
+		return llama_sampler_chain_n(chain);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 /*

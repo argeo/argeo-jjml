@@ -144,49 +144,72 @@ void JNI_OnUnload(JavaVM *vm, void *reserved) {
  * BACKEND
  */
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_doNumaInit(
-		JNIEnv*, jclass, jint numaStrategy) {
-	switch (numaStrategy) {
-	case GGML_NUMA_STRATEGY_DISABLED:
-		llama_numa_init(GGML_NUMA_STRATEGY_DISABLED);
-		break;
-	case GGML_NUMA_STRATEGY_DISTRIBUTE:
-		llama_numa_init(GGML_NUMA_STRATEGY_DISTRIBUTE);
-		break;
-	case GGML_NUMA_STRATEGY_ISOLATE:
-		llama_numa_init(GGML_NUMA_STRATEGY_ISOLATE);
-		break;
-	case GGML_NUMA_STRATEGY_NUMACTL:
-		llama_numa_init(GGML_NUMA_STRATEGY_NUMACTL);
-		break;
-	case GGML_NUMA_STRATEGY_MIRROR:
-		llama_numa_init(GGML_NUMA_STRATEGY_MIRROR);
-		break;
-	default:
-		assert(!"Invalid NUMA strategy enum value");
-		break;
+		JNIEnv *env, jclass, jint numaStrategy) {
+	try {
+		switch (numaStrategy) {
+		case GGML_NUMA_STRATEGY_DISABLED:
+			llama_numa_init(GGML_NUMA_STRATEGY_DISABLED);
+			break;
+		case GGML_NUMA_STRATEGY_DISTRIBUTE:
+			llama_numa_init(GGML_NUMA_STRATEGY_DISTRIBUTE);
+			break;
+		case GGML_NUMA_STRATEGY_ISOLATE:
+			llama_numa_init(GGML_NUMA_STRATEGY_ISOLATE);
+			break;
+		case GGML_NUMA_STRATEGY_NUMACTL:
+			llama_numa_init(GGML_NUMA_STRATEGY_NUMACTL);
+			break;
+		case GGML_NUMA_STRATEGY_MIRROR:
+			llama_numa_init(GGML_NUMA_STRATEGY_MIRROR);
+			break;
+		default:
+			assert(!"Invalid NUMA strategy enum value");
+			break;
+		}
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
 	}
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_doDestroy(
-		JNIEnv*, jclass) {
-	jjml_llm_free_backend();
+		JNIEnv *env, jclass) {
+	try {
+		jjml_llm_free_backend();
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 /*
  * COMMON NATIVE
  */
 JNIEXPORT jboolean JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_supportsMmap(
-		JNIEnv*, jclass) {
-	return llama_supports_mmap();
+		JNIEnv *env, jclass) {
+	try {
+		return llama_supports_mmap();
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return JNI_FALSE;
+	}
 }
 
 JNIEXPORT jboolean JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_supportsMlock(
-		JNIEnv*, jclass) {
-	return llama_supports_mlock();
+		JNIEnv *env, jclass) {
+	try {
+		return llama_supports_mlock();
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return JNI_FALSE;
+	}
 }
 
 JNIEXPORT jboolean JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_supportsGpuOffload(
-		JNIEnv*, jclass) {
-	return llama_supports_gpu_offload();
+		JNIEnv *env, jclass) {
+	try {
+		return llama_supports_gpu_offload();
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return JNI_FALSE;
+	}
 }
 

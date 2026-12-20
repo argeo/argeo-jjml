@@ -145,8 +145,12 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_mtmd_MtmdContext_doInit(JNIEnv *env,
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_mtmd_MtmdContext_doDestroy(
 		JNIEnv *env, jobject obj) {
-	auto *mtmd_ctx = argeo::jni::as_pointer<mtmd_context*>(env, obj);
-	mtmd_free(mtmd_ctx);
+	try {
+		auto *mtmd_ctx = argeo::jni::as_pointer<mtmd_context*>(env, obj);
+		mtmd_free(mtmd_ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 /*
@@ -183,8 +187,12 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_mtmd_MtmdImageBitmap_doInitFromBytes
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_mtmd_MtmdBitmap_doDestroy(
 		JNIEnv *env, jobject obj) {
-	auto *bitmap = argeo::jni::as_pointer<mtmd_bitmap*>(env, obj);
-	mtmd_bitmap_free(bitmap);
+	try {
+		auto *bitmap = argeo::jni::as_pointer<mtmd_bitmap*>(env, obj);
+		mtmd_bitmap_free(bitmap);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 /*

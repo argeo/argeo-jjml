@@ -16,9 +16,14 @@
  */
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetStateSize(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	return static_cast<jlong>(llama_state_get_size(ctx));
-	//return llama_get_state_size(ctx);// deprecated
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		return static_cast<jlong>(llama_state_get_size(ctx));
+		//return llama_get_state_size(ctx);// deprecated
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetStateDataAsBytes(
@@ -306,19 +311,27 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doInit(
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doAttachThreadpool(
 		JNIEnv *env, jobject obj, jlong threadpoolPointer,
 		jlong threadpoolBatchPointer) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	auto *tp = argeo::jni::as_pointer<ggml_threadpool*>(threadpoolPointer);
-	auto *tp_batch = argeo::jni::as_pointer<ggml_threadpool*>(
-			threadpoolBatchPointer);
-	llama_attach_threadpool(ctx, tp, tp_batch);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		auto *tp = argeo::jni::as_pointer<ggml_threadpool*>(threadpoolPointer);
+		auto *tp_batch = argeo::jni::as_pointer<ggml_threadpool*>(
+				threadpoolBatchPointer);
+		llama_attach_threadpool(ctx, tp, tp_batch);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doDestroy(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
 
-	llama_detach_threadpool(ctx);
-	llama_free(ctx);
+		llama_detach_threadpool(ctx);
+		llama_free(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 /*
@@ -326,42 +339,77 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doDestroy(
  */
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetPoolingType(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	return llama_pooling_type(ctx);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		return llama_pooling_type(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetContextSize(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	return llama_n_ctx(ctx);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		return llama_n_ctx(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetBatchSize(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	return llama_n_batch(ctx);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		return llama_n_batch(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetPhysicalBatchSize(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	return llama_n_ubatch(ctx);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		return llama_n_ubatch(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetMaxSequenceCount(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	return llama_n_seq_max(ctx);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		return llama_n_seq_max(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetThreadCount(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	return llama_n_threads(ctx);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		return llama_n_threads(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doGetBatchThreadCount(
 		JNIEnv *env, jobject obj) {
-	auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
-	return llama_n_threads_batch(ctx);
+	try {
+		auto *ctx = argeo::jni::as_pointer<llama_context*>(env, obj);
+		return llama_n_threads_batch(ctx);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }

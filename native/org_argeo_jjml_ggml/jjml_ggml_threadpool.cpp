@@ -19,16 +19,22 @@ static ggml_backend_reg_t jjml_ggml_cpu_reg() {
 }
 
 JNIEXPORT jboolean JNICALL Java_org_argeo_jjml_ggml_GgmlThreadPool_doIsSupported(
-		JNIEnv*, jclass) {
-	ggml_backend_reg_t reg = jjml_ggml_cpu_reg();
-	if (reg == nullptr)
-		return JNI_FALSE;
+		JNIEnv *env, jclass) {
+	try {
+		ggml_backend_reg_t reg = jjml_ggml_cpu_reg();
+		if (reg == nullptr)
+			return JNI_FALSE;
 
-	void *new_fn = ggml_backend_reg_get_proc_address(reg,
-			"ggml_threadpool_new");
-	void *free_fn = ggml_backend_reg_get_proc_address(reg,
-			"ggml_threadpool_free");
-	return (new_fn != nullptr && free_fn != nullptr) ? JNI_TRUE : JNI_FALSE;
+		void *new_fn = ggml_backend_reg_get_proc_address(reg,
+				"ggml_threadpool_new");
+		void *free_fn = ggml_backend_reg_get_proc_address(reg,
+				"ggml_threadpool_free");
+		return (new_fn != nullptr && free_fn != nullptr) ?
+				JNI_TRUE : JNI_FALSE;
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return JNI_FALSE;
+	}
 }
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_ggml_GgmlThreadPool_doInit(
@@ -61,14 +67,18 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_ggml_GgmlThreadPool_doInit(
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_ggml_GgmlThreadPool_doDestroy(
 		JNIEnv *env, jobject obj) {
-	auto *tp = argeo::jni::as_pointer<ggml_threadpool*>(env, obj);
-	ggml_backend_reg_t reg = jjml_ggml_cpu_reg();
-	if (tp == nullptr || reg == nullptr)
-		return;
+	try {
+		auto *tp = argeo::jni::as_pointer<ggml_threadpool*>(env, obj);
+		ggml_backend_reg_t reg = jjml_ggml_cpu_reg();
+		if (tp == nullptr || reg == nullptr)
+			return;
 
-	auto *ggml_threadpool_free_fn =
-			(decltype(ggml_threadpool_free)*) ggml_backend_reg_get_proc_address(
-					reg, "ggml_threadpool_free");
-	if (ggml_threadpool_free_fn != nullptr)
-		ggml_threadpool_free_fn(tp);
+		auto *ggml_threadpool_free_fn =
+				(decltype(ggml_threadpool_free)*) ggml_backend_reg_get_proc_address(
+						reg, "ggml_threadpool_free");
+		if (ggml_threadpool_free_fn != nullptr)
+			ggml_threadpool_free_fn(tp);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }

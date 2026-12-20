@@ -113,8 +113,12 @@ JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doInit(
 
 JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doDestroy(
 		JNIEnv *env, jobject obj) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	llama_model_free(model);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		llama_model_free(model);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+	}
 }
 
 /*
@@ -122,27 +126,47 @@ JNIEXPORT void JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doDestroy(
  */
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetVocabularySize(
 		JNIEnv *env, jobject obj) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	const llama_vocab *vocab = llama_model_get_vocab(model);
-	return llama_vocab_n_tokens(vocab);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		const llama_vocab *vocab = llama_model_get_vocab(model);
+		return llama_vocab_n_tokens(vocab);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetContextTrainingSize(
 		JNIEnv *env, jobject obj) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	return llama_model_n_ctx_train(model);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		return llama_model_n_ctx_train(model);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetEmbeddingSize(
 		JNIEnv *env, jobject obj) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	return llama_model_n_embd(model);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		return llama_model_n_embd(model);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetLayerCount(
 		JNIEnv *env, jobject obj) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	return llama_model_n_layer(model);
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		return llama_model_n_layer(model);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 /** Gather metadata keys or values. */
@@ -201,21 +225,30 @@ static jobjectArray jjml_lama_get_meta(JNIEnv *env, llama_model *model,
 
 JNIEXPORT jobjectArray JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetMetadataKeys(
 		JNIEnv *env, jobject obj) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	return jjml_lama_get_meta(env, model,
-			[model](int32_t i, char *buf, size_t buf_size) {
-				return llama_model_meta_key_by_index(model, i, buf, buf_size);
-			});
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		return jjml_lama_get_meta(env, model,
+				[model](int32_t i, char *buf, size_t buf_size) {
+					return llama_model_meta_key_by_index(model, i, buf,
+							buf_size);
+				});
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT jobjectArray JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetMetadataValues(
 		JNIEnv *env, jobject obj) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	return jjml_lama_get_meta(env, model,
-			[model](int32_t i, char *buf, size_t buf_size) {
-				return llama_model_meta_val_str_by_index(model, i, buf,
-						buf_size);
-			});
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		return jjml_lama_get_meta(env, model,
+				[model](int32_t i, char *buf, size_t buf_size) {
+					return llama_model_meta_val_str_by_index(model, i, buf,
+							buf_size);
+				});
+	} catch (...) {
+		return argeo::jni::throw_to_java(env);
+	}
 }
 
 JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetDescription(
@@ -245,15 +278,25 @@ JNIEXPORT jbyteArray JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetDescript
 
 JNIEXPORT jlong JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetModelSize(
 		JNIEnv *env, jobject obj) {
-	static_assert(sizeof(jlong) >= sizeof(uint64_t));
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	return llama_model_size(model);
+	try {
+		static_assert(sizeof(jlong) >= sizeof(uint64_t));
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		return llama_model_size(model);
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
 
 JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppModel_doGetEndOfGenerationToken(
 		JNIEnv *env, jobject obj) {
-	auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
-	const llama_vocab *vocab = llama_model_get_vocab(model);
-	llama_token eot = llama_vocab_eot(vocab);
-	return eot == -1 ? llama_vocab_eos(vocab) : eot;
+	try {
+		auto *model = argeo::jni::as_pointer<llama_model*>(env, obj);
+		const llama_vocab *vocab = llama_model_get_vocab(model);
+		llama_token eot = llama_vocab_eot(vocab);
+		return eot == -1 ? llama_vocab_eos(vocab) : eot;
+	} catch (...) {
+		argeo::jni::throw_to_java(env);
+		return 0;
+	}
 }
