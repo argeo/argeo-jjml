@@ -1,5 +1,5 @@
 name: Ubuntu with default JDK
-# Used to test the "oldest" versions of the third parties
+# Used to test the "latest" versions of the third parties
 # on the most recent Linux platform.
 
 on:

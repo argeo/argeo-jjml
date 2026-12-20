@@ -34,7 +34,7 @@ jobs:
         fetch-depth: '0'
         fetch-tags: 'true'
 
-    - name: Use oldest third-parties
+    - name: Use latest third-parties
       run: make -f tooling.mk tp-checkout-latest
 
     - uses: actions/setup-java@v5
