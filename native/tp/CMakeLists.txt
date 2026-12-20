@@ -3,102 +3,78 @@
 #
 
 if(GGML_BACKEND_DL)
-set(BUILD_SHARED_LIBS ON)
+	set(BUILD_SHARED_LIBS ON CACHE BOOL "Build shared libraries" FORCE)
 endif()
 
 set(TARGET_NATIVE_OUTPUT_GGML ${A2_OUTPUT}/lib/${TARGET_NATIVE_CATEGORY_PREFIX}/org.argeo.tp.ggml)
-set(TARGET_NATIVE_OUTPUT_LLAMA ${TARGET_NATIVE_OUTPUT_GGML})
 
 # All CPU variants backends take the default output directory
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>)
-
-if(MINGW)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>)
-elseif(MSVC)
-set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>)
-else()
+if(MINGW OR MSVC)
+	set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>)
 endif()
 
-if(NOT EXISTS ${GGML_LIBRARY})
+if(NOT EXISTS "${GGML_LIBRARY}")
 	## multiple backends libraries
 	if(NOT DEFINED GGML_BACKEND_DL AND NOT DEFINED GGML_NATIVE AND NOT DEFINED GGML_CPU_ALL_VARIANTS)
 		set(GGML_BACKEND_DL ON)
 		set(GGML_CPU_ALL_VARIANTS ON)
 		set(GGML_NATIVE OFF)
-		set(BUILD_SHARED_LIBS ON)
+		set(BUILD_SHARED_LIBS ON CACHE BOOL "Build shared libraries" FORCE)
 		message(STATUS "Enabling GGML_BACKEND_DL with all CPU variants by default")
 	endif()
 
 	# build locally
 	if(JJML_FORCE_BUILD_LLAMA_GGML)
-	add_subdirectory(llama.cpp/ggml)
+		add_subdirectory(llama.cpp/ggml)
 	else() # default
-	add_subdirectory(ggml)
+		add_subdirectory(ggml)
 	endif()
-	message(STATUS "Build ggml locally from submodule native/tp/ggml") 
+	if(NOT TARGET ggml::ggml)
+		add_library(ggml::ggml ALIAS ggml)
+	endif()
+	if(NOT TARGET ggml::ggml-base)
+		add_library(ggml::ggml-base ALIAS ggml-base)
+	endif()
+	message(STATUS "Build ggml locally from submodule native/tp/ggml")
 endif()
-
 
 if(NOT EXISTS "${llama_LIBRARY}")
-	set(LLAMA_STANDALONE ON)
-	if(NOT LLAMA_BUILD_TOOLS)
-		set(LLAMA_BUILD_COMMON ON)
-		set(LLAMA_BUILD_TOOLS ON)
-	endif()
-	
+	set(LLAMA_BUILD_MTMD ON)
 	add_subdirectory(llama.cpp) # build locally
-	
-	if(MINGW)
-		set_target_properties(llama PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${TARGET_NATIVE_OUTPUT_LLAMA})
-		if(LLAMA_BUILD_TOOLS)
-			set_target_properties(mtmd PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${TARGET_NATIVE_OUTPUT_LLAMA})
-			if(TARGET llama-common)
-				set_target_properties(llama-common PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${TARGET_NATIVE_OUTPUT_LLAMA})
-			endif()
+
+	foreach(_target IN ITEMS llama mtmd llama-common)
+		if(TARGET ${_target})
+			set_target_properties(${_target} PROPERTIES
+				RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>
+				LIBRARY_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>
+			)
 		endif()
-	elseif(MSVC)
-		set_target_properties(llama PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_LLAMA}>)
-		if(LLAMA_BUILD_TOOLS)
-			set_target_properties(mtmd PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_LLAMA}>)
-			if(TARGET llama-common)
-				set_target_properties(llama-common PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_LLAMA}>)
-			endif()
+	endforeach()
+	foreach(_tool IN ITEMS llama-completion llama-bench llama-mtmd-cli llama-quantize)
+		if(TARGET ${_tool})
+			set_target_properties(${_tool} PROPERTIES
+				RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>
+			)
 		endif()
-	else()
-		set_target_properties(llama PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${TARGET_NATIVE_OUTPUT_LLAMA})
-		if(LLAMA_BUILD_TOOLS)
-			set_target_properties(mtmd PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${TARGET_NATIVE_OUTPUT_LLAMA})
-			if(TARGET llama-common)
-				set_target_properties(llama-common PROPERTIES LIBRARY_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_LLAMA}>)
-			endif()
-		endif()
-	endif()
-	if(LLAMA_BUILD_TOOLS)
-		set_target_properties(llama-completion PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_LLAMA}>)
-		set_target_properties(llama-bench PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_LLAMA}>)
-		set_target_properties(llama-mtmd-cli PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_LLAMA}>)
-		set_target_properties(llama-quantize PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_LLAMA}>)
-	endif()
-	message(STATUS "Build llama.cpp locally from submodule native/tp/llama.cpp") 
+	endforeach()
+	message(STATUS "Build llama.cpp locally from submodule native/tp/llama.cpp")
 endif()
 
-set(TARGET_NATIVE_OUTPUT_WHISPER ${TARGET_NATIVE_OUTPUT_GGML})
 if(NOT EXISTS "${whisper_LIBRARY}")
-
 	add_subdirectory(whisper.cpp) # build locally
-	
-	if(MINGW)
-		set_target_properties(whisper PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${TARGET_NATIVE_OUTPUT_WHISPER})
-	elseif(MSVC)
-		set_target_properties(whisper PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_WHISPER}>)
-	else()
-		set_target_properties(whisper PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${TARGET_NATIVE_OUTPUT_WHISPER})
+
+	set_target_properties(whisper PROPERTIES
+		RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>
+		LIBRARY_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>
+	)
+	if(TARGET whisper-cli)
+		set_target_properties(whisper-cli PROPERTIES
+			RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_GGML}>
+		)
 	endif()
-	if(WHISPER_BUILD_EXAMPLES)
-		set_target_properties(whisper-cli PROPERTIES RUNTIME_OUTPUT_DIRECTORY $<1:${TARGET_NATIVE_OUTPUT_WHISPER}>)
-	endif()
-	message(STATUS "Build whisper.cpp locally from submodule native/tp/whisper.cpp") 
+	message(STATUS "Build whisper.cpp locally from submodule native/tp/whisper.cpp")
 endif()
 
 # Propagate third-party versions from built targets

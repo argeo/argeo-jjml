@@ -13,10 +13,6 @@ add_library(${TARGET} SHARED
 	jjml_llm_embedding.cpp
 )
 
-if(ggml_FOUND)
-target_link_libraries(${TARGET} PRIVATE	ggml::ggml ggml::ggml-base llama)
-else()
-target_link_libraries(${TARGET} PRIVATE	ggml ggml-base llama)
-endif()
+target_link_libraries(${TARGET} PRIVATE ggml::ggml ggml::ggml-base llama)
 
 a2_jni_target(${TARGET})

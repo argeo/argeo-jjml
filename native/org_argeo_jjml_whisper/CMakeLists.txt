@@ -4,10 +4,6 @@ add_library(${TARGET} SHARED
 	jjml_whisper.cpp
 )
 
-if(ggml_FOUND)
-target_link_libraries(${TARGET} PRIVATE	ggml::ggml ggml::ggml-base whisper)
-else()
-target_link_libraries(${TARGET} PRIVATE	ggml ggml-base whisper)
-endif()
+target_link_libraries(${TARGET} PRIVATE ggml::ggml ggml::ggml-base whisper)
 
 a2_jni_target(${TARGET})

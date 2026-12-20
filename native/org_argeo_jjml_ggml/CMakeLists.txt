@@ -5,11 +5,7 @@ add_library(${TARGET} SHARED
 	jjml_ggml_threadpool.cpp
 )
 
-if(ggml_FOUND)
-target_link_libraries(${TARGET} PRIVATE	ggml::ggml ggml::ggml-base)
-else()
-target_link_libraries(${TARGET} PRIVATE	ggml ggml-base)
-endif()
+target_link_libraries(${TARGET} PRIVATE ggml::ggml ggml::ggml-base)
 
 if (GGML_BACKEND_DL)
     target_compile_definitions(${TARGET} PRIVATE GGML_BACKEND_DL)
