@@ -36,7 +36,7 @@ try (LlamaCppModel model = LlamaCppModel.load(Path.of("/path/to/model.gguf"));
 
 **No Maven Central artifacts:** Argeo JJML is intentionally not published to Maven Central. Shipping fast-moving, hardware-sensitive native ML libraries inside JARs creates false expectations around portability, performance, and maintenance (see [Motivation](doc/explanation/motivation.md#why-not-maven-central)).
 
-- **To try it quickly:** spin up a Debian unstable/sid container and install [`libjjml-java`](https://salsa.debian.org/mbaudier/libjjml-java), or download a prebuilt instrumented JVM from [GitHub Releases](https://github.com/argeo/argeo-jjml/releases) (provided for convenience only):
+- **To try it quickly:** spin up a Debian unstable/sid container and install [`libjjml-java`](https://tracker.debian.org/pkg/libjjml-java), or download a prebuilt instrumented JVM from [GitHub Releases](https://github.com/argeo/argeo-jjml/releases) (provided for convenience only):
 
   ```sh
   sudo apt install libjjml-java
@@ -64,7 +64,7 @@ The documentation is organized following the [Diátaxis](https://diataxis.fr/) m
 
 ## Issues & Discussions
 
-- **Bugs (Debian only)**: Only issues reproducible on Debian are considered. Report reproducible bugs and packaging issues on Debian Salsa: [salsa.debian.org/mbaudier/libjjml-java/-/issues](https://salsa.debian.org/mbaudier/libjjml-java/-/issues). Please do not use Debian bug trackers for feature requests or support on other platforms.
+- **Bugs (Debian only)**: Only issues reproducible on Debian are considered. Report reproducible bugs and packaging issues via the [Debian BTS](https://bugs.debian.org/libjjml-java) (for example with `reportbug libjjml-java`). Please do not use the Debian BTS for feature requests or support on other platforms.
 - **Discussions**: Use [GitHub Discussions](https://github.com/argeo/argeo-jjml/discussions) for general questions, feature ideas, or community discussion around other platforms.
 
 ## Commercial Support
