@@ -24,7 +24,7 @@ jobs:
 
       matrix:
         os: [ubuntu-26.04, ubuntu-26.04-arm]
-        build_type: [RelWithDebInfo]
+        build_type: [Release]
         c_compiler: [gcc, clang]
         cpu_all_variants: [ON, OFF]
         include:
@@ -64,8 +64,6 @@ jobs:
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DGGML_CCACHE=ON
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
-        -DCMAKE_C_FLAGS_RELWITHDEBINFO="-O2 -g"
-        -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g"
         -DJJML_FORCE_BUILD_TP=ON
         -DLLAMA_BUILD_COMMON=OFF
         -DLLAMA_BUILD_TOOLS=OFF
