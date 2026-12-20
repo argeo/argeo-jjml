@@ -127,15 +127,6 @@ public class GgmlBackend implements LongSupplier {
 
 		List<Path> basePaths = new ArrayList<>();
 
-		// First try the "standard" Argeo deployment path, so that it can be overridden
-		String arch = System.getProperty("os.arch");
-		String gnuArch;
-		if ("arm64".equals(arch) || "aarch64".equals(arch))
-			gnuArch = "aarch64";
-		else
-			gnuArch = "x86_64";
-		basePaths.add(Paths.get("/usr/libexec/" + gnuArch + "-linux-gnu/ggml"));
-
 		// Try the JNI path
 		String javaLibraryPath = System.getProperty("java.library.path");
 		if (javaLibraryPath != null && !javaLibraryPath.trim().isEmpty()) {

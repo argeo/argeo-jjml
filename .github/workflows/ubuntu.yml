@@ -24,7 +24,7 @@ jobs:
 
       matrix:
         os: [ubuntu-26.04, ubuntu-26.04-arm]
-        build_type: [Release]
+        build_type: [RelWithDebInfo]
         c_compiler: [gcc, clang]
         cpu_all_variants: [ON, OFF]
         include:
@@ -53,7 +53,7 @@ jobs:
     - name: Setup ccache
       uses: hendrikmuhs/ccache-action@v1.2
       with:
-        key: ccache-${{ matrix.os }}-${{ matrix.c_compiler }}-variants_${{ matrix.cpu_all_variants }}
+        key: ccache-${{ matrix.os }}-${{ matrix.c_compiler }}-${{ matrix.build_type }}-variants_${{ matrix.cpu_all_variants }}
         max-size: 500M
 
     - name: Configure CMake
@@ -64,6 +64,8 @@ jobs:
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DGGML_CCACHE=ON
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+        -DCMAKE_C_FLAGS_RELWITHDEBINFO="-O2 -g"
+        -DCMAKE_CXX_FLAGS_RELWITHDEBINFO="-O2 -g"
         -DJJML_FORCE_BUILD_TP=ON
         -DLLAMA_BUILD_COMMON=OFF
         -DLLAMA_BUILD_TOOLS=OFF

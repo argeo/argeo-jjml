@@ -78,6 +78,8 @@ jobs:
       run: cmake --build ${{ steps.strings.outputs.build-output-dir }} -j $(nproc)
 
     - name: CTest
+      env:
+        LD_LIBRARY_PATH: ${{ github.workspace }}\a2\lib\x86_64-windows-std\org.argeo.tp.ggml
       run: ctest --test-dir ${{ steps.strings.outputs.build-output-dir }} --output-on-failure
 
     - name: Smoke test
