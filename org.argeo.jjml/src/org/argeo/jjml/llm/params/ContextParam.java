@@ -30,7 +30,7 @@ public enum ContextParam {
 	kv_unified, //
 	;
 
-	/** System property to set the default context size. */
+	/** System property prefix used to override default context parameters. */
 	final static String SYSTEM_PROPERTY_CONTEXT_PARAM_PREFIX = "jjml.llm.context.";
 
 	/** As a system property used to override default value. */

@@ -18,7 +18,7 @@ import org.argeo.jjml.llm.instruct.LlamaCppInstructPart;
 /**
  * Calls a Python script with the Jinja template as stdin, and the inputs as
  * key=value arguments (value can be either a string or a json structure).
- * <b>For testing and development purposes only<b>, typically when developing
+ * <b>For testing and development purposes only</b>, typically when developing
  * new instruct formatters.
  */
 public class JinjaOsCallFormatter implements LlamaCppInstructFormatter {

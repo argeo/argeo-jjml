@@ -192,10 +192,10 @@ public class LlamaCppBatchProcessor {
 	 *                            {@link #getParallelCount()}.
 	 * @param generationCompleted an optional list of {@link CompletableFuture}
 	 *                            which will be completed when the related
-	 *                            individual sequence is completed. if the
+	 *                            individual sequence is completed. If the
 	 *                            completion value is <code>true</code> it means
 	 *                            that generation of this sequence was completed
-	 *                            properly, that is an end-og-generation token was
+	 *                            properly, that is an end-of-generation token was
 	 *                            sampled. Can be <code>null</code>.
 	 * @return A {@link CompletableFuture} which will complete when all sequences
 	 *         have completed the reading of this batch. If the completion value is
@@ -280,10 +280,10 @@ public class LlamaCppBatchProcessor {
 	}
 
 	/**
-	 * Common routine to fill check whether all buffers are direct. If all buffers
+	 * Common routine to check whether all buffers are direct. If all buffers
 	 * are direct, the arrays will be filled with proper values, otherwise they will
 	 * need to be processed again (via
-	 * {@link #buffersToArrays(IntBuffer[], int[], int[], int[][], boolean)}.
+	 * {@link #buffersToArrays(IntBuffer[], int[], int[], int[][], boolean)}).
 	 */
 	private boolean areAllBuffersDirect(IntBuffer[] buffers, int[] offsets, int[] lengths) {
 		boolean allDirect = true;

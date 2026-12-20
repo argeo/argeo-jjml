@@ -10,9 +10,10 @@ import java.util.Objects;
 import org.argeo.jjml.llm.LlamaCppModel;
 
 /**
- * Initialization parameters of a model. New instance should be created by using
- * the {@link #with(Map)} methods on {@link LlamaCppModel#defaultModelParams()},
- * with the default values populated by the shared library.
+ * Initialization parameters of a model. New instances should be created by
+ * using the {@link #with(ModelParam, Object)} or {@link #with(Map)} methods on
+ * {@link LlamaCppModel#defaultModelParams()}, with the default values populated
+ * by the shared library.
  * 
  * Note: it provides record-style getters, in order to ease transition to Java
  * records in the future.

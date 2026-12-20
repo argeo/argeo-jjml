@@ -11,13 +11,15 @@ import java.util.function.IntSupplier;
 import org.argeo.jjml.llm.LlamaCppContext;
 
 /**
- * Parameters to configure a new context. New instance should be created by
- * using the {@link #with(Map)} methods on
- * {@link LlamaCppContext#defaultContextParams()}, with the default values
+ * Parameters to configure a new context. New instances should be created by
+ * using the {@link #with(ContextParam, Object)} or {@link #with(Map)} methods
+ * on {@link LlamaCppContext#defaultContextParams()}, with the default values
  * populated by the shared library.
  * 
  * Note: it provides record-style getters, in order to ease transition to Java
  * records in the future.
+ * 
+ * (see <code>llama_context_params</code>, in llama.h)
  */
 public class ContextParams { //
 	private final int n_ctx; // text context, 0 = from model

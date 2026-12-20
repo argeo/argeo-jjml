@@ -50,8 +50,9 @@ public class LlamaCppNativeChatFormatter implements LlamaCppInstructFormatter {
 	 * @param messages           the list of qualified chat messages
 	 * @param addAssistantTokens whether a given message should be considered 'user'
 	 *                           (returns <code>true</code>) or 'assistant'
-	 * @param chatTemplate       the llama.cpp id for the chat template (e.g.
-	 *                           'granite'), not a full template
+	 * @param chatTemplate       a llama.cpp built-in template name (e.g.
+	 *                           'chatml', 'granite') or a full chat template string
+	 *                           (e.g. from {@link LlamaCppModel#getMetadataChatTemplate()})
 	 * @return the formatted messages as single string
 	 */
 	static String formatChatMessages(Iterable<? extends LlamaCppInstructPart> messages,

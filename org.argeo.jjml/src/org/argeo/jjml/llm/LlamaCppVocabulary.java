@@ -23,7 +23,7 @@ public class LlamaCppVocabulary {
 	 * Tokenize a string encoded as a standard UTF-8 byte array. To use when it
 	 * makes more sense to convert on the Java side.
 	 * 
-	 * @see #doDeTokenizeAsUtf8Array(int[], boolean, boolean)
+	 * @see #doDeTokenizeArrayAsUtf8Bytes(long, int[], int, int, boolean, boolean)
 	 */
 	private static native int[] doTokenizeUtf8BytesAsArray(long pointer, byte[] str, int offset, int length,
 			boolean addSpecial, boolean parseSpecial);

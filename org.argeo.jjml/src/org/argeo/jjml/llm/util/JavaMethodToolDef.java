@@ -28,7 +28,8 @@ public class JavaMethodToolDef implements LlamaCppToolDefinition {
 	private final Map<String, Param> parameters = new LinkedHashMap<>();
 
 	/**
-	 * @param params <name,description>, in the same order as the method arguments.
+	 * @param params {@code <name, description>} entries, in the same order as the
+	 *               method arguments.
 	 */
 	@SafeVarargs
 	public JavaMethodToolDef(Method method, String description, Map.Entry<String, String>... params) {
