@@ -166,6 +166,9 @@ clean-local: clean
 #
 check: cmake-check
 
+test-matrix:
+	./sdk/test-matrix.sh $(TEST_MATRIX_ARGS)
+
 #
 # DOC
 #
