@@ -23,10 +23,25 @@ static const size_t META_BUFFER_SIZE = 1024;
 static void get_model_params(JNIEnv *env, jobject params,
 		llama_model_params *mparams) {
 	jclass clss = env->FindClass(JCLASS_MODEL_PARAMS.c_str());
-	mparams->n_gpu_layers = env->CallIntMethod(params,
-			env->GetMethodID(clss, "n_gpu_layers", "()I"));
-	mparams->vocab_only = env->CallBooleanMethod(params,
-			env->GetMethodID(clss, "vocab_only", "()Z"));
+	if (clss == nullptr)
+		return;
+	jmethodID nGpuLayersMid = env->GetMethodID(clss, "n_gpu_layers", "()I");
+	if (nGpuLayersMid == nullptr) {
+		env->DeleteLocalRef(clss);
+		return;
+	}
+	mparams->n_gpu_layers = env->CallIntMethod(params, nGpuLayersMid);
+	if (env->ExceptionCheck()) {
+		env->DeleteLocalRef(clss);
+		return;
+	}
+	jmethodID vocabOnlyMid = env->GetMethodID(clss, "vocab_only", "()Z");
+	env->DeleteLocalRef(clss);
+	if (vocabOnlyMid == nullptr)
+		return;
+	mparams->vocab_only = env->CallBooleanMethod(params, vocabOnlyMid);
+	if (env->ExceptionCheck())
+		return;
 }
 
 JNIEXPORT jobject JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_newModelParams(

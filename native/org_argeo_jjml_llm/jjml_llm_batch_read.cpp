@@ -181,13 +181,26 @@ static jint jjml_llm_batch_processor_read(llama_context *ctx,
 						"java/lang/Integer");
 				jobject completionHandlerResult = env->CallStaticObjectMethod(
 						Integer, Integer__valueOf, next_idx);
+				if (env->ExceptionCheck()) {
+					env->DeleteLocalRef(Integer);
+					return cur_pos;
+				}
 				jobject completionHandlerAttachment =
 						env->CallStaticObjectMethod(Integer, Integer__valueOf,
 								i);
+				env->DeleteLocalRef(Integer);
+				if (env->ExceptionCheck()) {
+					env->DeleteLocalRef(completionHandlerResult);
+					return cur_pos;
+				}
 				// call completion handler
 				env->CallVoidMethod(completionHandler,
 						CompletionHandler__completed, completionHandlerResult,
 						completionHandlerAttachment);
+				env->DeleteLocalRef(completionHandlerResult);
+				env->DeleteLocalRef(completionHandlerAttachment);
+				if (env->ExceptionCheck())
+					return cur_pos;
 
 				if (!is_eog) // at least one could have continued
 					all_eog = false;

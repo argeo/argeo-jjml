@@ -121,27 +121,64 @@ JNIEXPORT jint JNICALL Java_org_argeo_jjml_llm_LlamaCppContext_doLoadStateFile(
 /*
  * PARAMETERS
  */
+static jint get_int_param(JNIEnv *env, jclass clss, jobject params,
+		const char *name) {
+	if (env->ExceptionCheck())
+		return 0;
+	jmethodID mid = env->GetMethodID(clss, name, "()I");
+	if (mid == nullptr)
+		return 0;
+	jint val = env->CallIntMethod(params, mid);
+	if (env->ExceptionCheck())
+		return 0;
+	return val;
+}
+
+static jboolean get_boolean_param(JNIEnv *env, jclass clss, jobject params,
+		const char *name) {
+	if (env->ExceptionCheck())
+		return JNI_FALSE;
+	jmethodID mid = env->GetMethodID(clss, name, "()Z");
+	if (mid == nullptr)
+		return JNI_FALSE;
+	jboolean val = env->CallBooleanMethod(params, mid);
+	if (env->ExceptionCheck())
+		return JNI_FALSE;
+	return val;
+}
+
 /** @brief Get context parameters from Java to native.*/
 static void get_context_params(JNIEnv *env, jobject params,
 		llama_context_params *ctx_params) {
 	jclass clss = env->FindClass(JCLASS_CONTEXT_PARAMS.c_str());
-	// integers
-	ctx_params->n_ctx = env->CallIntMethod(params,
-			env->GetMethodID(clss, "n_ctx", "()I"));
-	ctx_params->n_batch = env->CallIntMethod(params,
-			env->GetMethodID(clss, "n_batch", "()I"));
-	ctx_params->n_ubatch = env->CallIntMethod(params,
-			env->GetMethodID(clss, "n_ubatch", "()I"));
-	ctx_params->n_seq_max = env->CallIntMethod(params,
-			env->GetMethodID(clss, "n_seq_max", "()I"));
-	ctx_params->n_threads = env->CallIntMethod(params,
-			env->GetMethodID(clss, "n_threads", "()I"));
-	ctx_params->n_threads_batch = env->CallIntMethod(params,
-			env->GetMethodID(clss, "n_threads_batch", "()I"));
+	if (clss == nullptr)
+		return;
 
-// enums
-	switch (env->CallIntMethod(params,
-			env->GetMethodID(clss, "pooling_type", "()I"))) {
+	// integers
+	ctx_params->n_ctx = get_int_param(env, clss, params, "n_ctx");
+	ctx_params->n_batch = get_int_param(env, clss, params, "n_batch");
+	ctx_params->n_ubatch = get_int_param(env, clss, params, "n_ubatch");
+	ctx_params->n_seq_max = get_int_param(env, clss, params, "n_seq_max");
+	ctx_params->n_threads = get_int_param(env, clss, params, "n_threads");
+	ctx_params->n_threads_batch = get_int_param(env, clss, params,
+			"n_threads_batch");
+
+	// enums
+	jint pooling_type = get_int_param(env, clss, params, "pooling_type");
+	jint type_k = get_int_param(env, clss, params, "type_k");
+	jint type_v = get_int_param(env, clss, params, "type_v");
+
+	// booleans
+	ctx_params->embeddings = get_boolean_param(env, clss, params, "embeddings");
+	ctx_params->offload_kqv = get_boolean_param(env, clss, params,
+			"offload_kqv");
+	ctx_params->kv_unified = get_boolean_param(env, clss, params, "kv_unified");
+
+	env->DeleteLocalRef(clss);
+	if (env->ExceptionCheck())
+		return;
+
+	switch (pooling_type) {
 	case LLAMA_POOLING_TYPE_UNSPECIFIED:
 		ctx_params->pooling_type = LLAMA_POOLING_TYPE_UNSPECIFIED;
 		break;
@@ -163,9 +200,7 @@ static void get_context_params(JNIEnv *env, jobject params,
 	}
 
 	// TODO support more types
-	int type_k = env->CallIntMethod(params,
-			env->GetMethodID(clss, "type_k", "()I"));
-	switch (env->CallIntMethod(params, env->GetMethodID(clss, "type_k", "()I"))) {
+	switch (type_k) {
 	case GGML_TYPE_F16:
 		ctx_params->type_k = GGML_TYPE_F16;
 		break;
@@ -180,7 +215,7 @@ static void get_context_params(JNIEnv *env, jobject params,
 		break;
 	}
 
-	switch (env->CallIntMethod(params, env->GetMethodID(clss, "type_v", "()I"))) {
+	switch (type_v) {
 	case GGML_TYPE_F16:
 		ctx_params->type_v = GGML_TYPE_F16;
 		break;
@@ -191,17 +226,9 @@ static void get_context_params(JNIEnv *env, jobject params,
 		ctx_params->type_v = GGML_TYPE_Q8_0;
 		break;
 	default:
-		assert(!"Unsupported type_k type value");
+		assert(!"Unsupported type_v type value");
 		break;
 	}
-
-	// booleans
-	ctx_params->embeddings = env->CallBooleanMethod(params,
-			env->GetMethodID(clss, "embeddings", "()Z"));
-	ctx_params->offload_kqv = env->CallBooleanMethod(params,
-			env->GetMethodID(clss, "offload_kqv", "()Z"));
-	ctx_params->kv_unified = env->CallBooleanMethod(params,
-			env->GetMethodID(clss, "kv_unified", "()Z"));
 }
 
 JNIEXPORT jobject JNICALL Java_org_argeo_jjml_llm_LlamaCppBackend_newContextParams(
