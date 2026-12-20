@@ -170,8 +170,8 @@ check: cmake-check
 # DOC
 #
 doc-api:
-	$(JAVA_HOME)/bin/javadoc -Xdoclint:none \
-	 -d doc/reference/api \
+	$(JAVA_HOME)/bin/javadoc -Xdoclint:html,syntax,reference \
+	 -d doc/reference/javadoc \
 	 --module-source-path org.argeo.jjml=org.argeo.jjml/src \
 	 --module-source-path org.argeo.jjml.multimedia=org.argeo.jjml.multimedia/src \
 	 --module org.argeo.jjml,org.argeo.jjml.multimedia
