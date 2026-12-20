@@ -277,7 +277,7 @@ jobs:
         HOMEBREW_NO_AUTO_UPDATE: 1
         HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
       run: |
-        brew install make ccache
+        brew install make
 
     - name: Use Debian third-parties versions
       run: gmake -f tooling.mk tp-checkout-debian
@@ -299,17 +299,11 @@ jobs:
         distribution: 'semeru'
         java-version: 25
 
-    - name: Setup ccache
-      uses: hendrikmuhs/ccache-action@v1.2
-      with:
-        key: ccache-macos-x86_64
-        max-size: 300M
-
     - name: Configure CMake
       run: >
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
         -DJAVA_HOME=$JAVA_HOME
-        -DGGML_CCACHE=ON
+        -DGGML_CCACHE=OFF
         -DJJML_FORCE_BUILD_TP=ON
         -DA2_INSTALL_MODE=a2
         -DCMAKE_SKIP_BUILD_RPATH=ON
